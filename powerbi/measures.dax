@@ -35,15 +35,14 @@ DIVIDE (
 Delayed Tasks :=
 CALCULATE (
     [Total Tasks],
-    FILTER (
-        'Project Schedule',
-        'Project Schedule'[Schedule Variance (Days)] > 0
-            && (
-                ISBLANK ( 'Project Schedule'[Actual Completion Date] )
-                    || 'Project Schedule'[Actual Completion Date]
-                        > 'Project Schedule'[Planned End Date]
-            )
-    )
+    'Project Schedule'[Task Status] = "Delayed"
+)
+
+Late Completed Tasks :=
+CALCULATE (
+    [Total Tasks],
+    'Project Schedule'[Task Status] = "Complete",
+    'Project Schedule'[Schedule Variance (Days)] > 0
 )
 
 On-Time Milestone Percentage :=
@@ -76,19 +75,50 @@ DIVIDE (
     0
 )
 
-Procurement Delivery Performance :=
-DIVIDE (
+Procurement POs Due by Reporting Date :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+RETURN
     CALCULATE (
         DISTINCTCOUNT ( 'Procurement Tracker'[Purchase Order ID] ),
+        KEEPFILTERS ( 'Procurement Tracker'[Expected Delivery Date] <= ReportingDate )
+    )
+
+Procurement Delivery Performance :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+VAR POsDeliveredOnTime =
+    CALCULATE (
+        DISTINCTCOUNT ( 'Procurement Tracker'[Purchase Order ID] ),
+        KEEPFILTERS ( 'Procurement Tracker'[Expected Delivery Date] <= ReportingDate ),
         FILTER (
             'Procurement Tracker',
             'Procurement Tracker'[Delivered Quantity] >= 'Procurement Tracker'[Ordered Quantity]
                 && 'Procurement Tracker'[Delivery Delay (Days)] = 0
         )
-    ),
-    DISTINCTCOUNT ( 'Procurement Tracker'[Purchase Order ID] ),
-    0
+    )
+RETURN
+    DIVIDE ( POsDeliveredOnTime, [Procurement POs Due by Reporting Date], 0 )
+
+Open Issues :=
+CALCULATE (
+    DISTINCTCOUNT ( 'Issue and Escalation Log'[Issue ID] ),
+    'Issue and Escalation Log'[Issue Status] <> "Resolved"
 )
+
+Overdue Open Issues :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+RETURN
+    CALCULATE (
+        [Open Issues],
+        KEEPFILTERS ( 'Issue and Escalation Log'[Target Resolution Date] < ReportingDate )
+    )
+
+Overdue Open Risk Actions :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+RETURN
+    CALCULATE (
+        [Open Risks],
+        KEEPFILTERS ( 'Risk Register'[Target Resolution Date] < ReportingDate )
+    )
 
 Resource Utilization :=
 DIVIDE (
@@ -172,6 +202,49 @@ CALCULATE (
     'Milestone Tracker'[Milestone Status] = "Completed"
 )
 
+Risk Heatmap Count :=
+DISTINCTCOUNT ( 'Risk Register'[Risk ID] )
+
+Planned Gantt Bar :=
+VAR WeekStart = SELECTEDVALUE ( 'Date Dimension'[Week Commencing] )
+VAR WeekEnd = WeekStart + 6
+VAR TaskStart =
+    CALCULATE (
+        MIN ( 'Project Schedule'[Planned Start Date] ),
+        REMOVEFILTERS ( 'Date Dimension' )
+    )
+VAR TaskEnd =
+    CALCULATE (
+        MAX ( 'Project Schedule'[Planned End Date] ),
+        REMOVEFILTERS ( 'Date Dimension' )
+    )
+RETURN
+    IF ( NOT ISBLANK ( WeekStart ) && TaskStart <= WeekEnd && TaskEnd >= WeekStart, 1 )
+
+Actual Gantt Bar :=
+VAR WeekStart = SELECTEDVALUE ( 'Date Dimension'[Week Commencing] )
+VAR WeekEnd = WeekStart + 6
+VAR ActualStart =
+    CALCULATE (
+        MIN ( 'Project Schedule'[Actual Start Date] ),
+        REMOVEFILTERS ( 'Date Dimension' )
+    )
+VAR ActualFinish =
+    CALCULATE (
+        MAX ( 'Project Schedule'[Actual Completion Date] ),
+        REMOVEFILTERS ( 'Date Dimension' )
+    )
+VAR ActualEnd =
+    IF ( ISBLANK ( ActualFinish ), DATE ( 2027, 3, 31 ), ActualFinish )
+RETURN
+    IF ( NOT ISBLANK ( ActualStart ) && ActualStart <= WeekEnd && ActualEnd >= WeekStart, 1 )
+
+Planned Gantt Color :=
+IF ( NOT ISBLANK ( [Planned Gantt Bar] ), "#D9E1F2" )
+
+Actual Gantt Color :=
+IF ( NOT ISBLANK ( [Actual Gantt Bar] ), "#70AD47" )
+
 Actual Expenditure (reporting date) :=
 VAR ReportingDate = DATE ( 2027, 3, 31 )
 RETURN
@@ -180,7 +253,7 @@ RETURN
         FILTER ( ALL ( 'Date Dimension' ), 'Date Dimension'[Date] <= ReportingDate )
     )
 
-Tasks at Reporting Date :=
+Tasks Planned to Start by Reporting Date :=
 VAR ReportingDate = DATE ( 2027, 3, 31 )
 RETURN
     CALCULATE (

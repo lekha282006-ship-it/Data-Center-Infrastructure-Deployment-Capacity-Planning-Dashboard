@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import csv
 import math
+import re
+import struct
 import sys
 import warnings
-from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
@@ -113,7 +114,9 @@ def verify_csv_datasets() -> None:
     require(sum(float(row["Resource Shortage (FTE)"]) for row in resources) > 0, "The resource example must include a simulated shortage.")
     risks = read_rows("risk_register.csv")
     require(len(risks) == 22 and len({row["Risk ID"] for row in risks}) == 22, "Expected 22 unique risks.")
+    departments = {row["Department"] for row in read_rows("department_dimension.csv")}
     for row in risks:
+        require(row["Risk Owner Department"] in departments, f"Unknown risk-owner department for {row['Risk ID']}.")
         score = int(row["Probability (1-5)"]) * int(row["Impact (1-5)"])
         require(score == int(row["Risk Score"]), f"Risk score is inconsistent for {row['Risk ID']}.")
         expected_severity = "Critical" if score >= 16 else "High" if score >= 10 else "Medium" if score >= 5 else "Low"
@@ -158,7 +161,7 @@ def verify_excel_workbook() -> None:
         require(sum(len(sheet.tables) for sheet in formulas.worksheets) == 10, "Expected ten Excel native tables.")
         require(sum(len(sheet._charts) for sheet in formulas.worksheets) >= 2, "Executive dashboard charts are missing.")
         require(formulas["Master Project Schedule"]["O5"].value.startswith("="), "Schedule variance formula is missing.")
-        require(formulas["Risk Register"]["F5"].value.startswith("="), "Risk-score formula is missing.")
+        require(formulas["Risk Register"]["G5"].value.startswith("="), "Risk-score formula is missing.")
         require(formulas["Capacity Planning"]["P5"].value.startswith("="), "Usable-capacity formula is missing.")
         gantt_extension = formulas["Gantt Chart"]["A68"].value
         gantt_extension_text = getattr(gantt_extension, "text", gantt_extension)
@@ -224,12 +227,13 @@ def verify_excel_workbook() -> None:
         ROOT / "powerbi" / "measures.dax",
         ROOT / "powerbi" / "DATA_MODEL_RELATIONSHIPS.md",
         ROOT / "powerbi" / "POWER_BI_BUILD_GUIDE.md",
+        ROOT / "powerbi" / "PowerQuery" / "README.md",
+        ROOT / "powerbi" / "PowerQuery" / "DataFolder.m",
+        ROOT / "powerbi" / "PowerQuery" / "ReadCsvFile.m",
         ROOT / "docs" / "data_model.svg",
         ROOT / "docs" / "DATA_DICTIONARY.md",
         ROOT / "docs" / "DEMONSTRATION_SCRIPT.md",
         ROOT / "docs" / "EXECUTIVE_STATUS_REPORT.md",
-        ROOT / "docs" / "INTERVIEW_QUESTIONS_AND_ANSWERS.md",
-        ROOT / "RESUME_BULLETS.md",
     )
     for path in required_assets:
         require(path.is_file(), f"Required documentation/model asset is missing: {path.name}.")
@@ -238,12 +242,254 @@ def verify_excel_workbook() -> None:
         "Overall Project Completion", "Budget Variance", "High-Severity Risks",
         "Procurement Delivery Performance", "Operational Rack Capacity",
         "Capacity Shortfall", "Testing Pass Percentage", "Handover Readiness",
+        "Overdue Open Risk Actions", "Planned Gantt Bar", "Actual Gantt Bar",
+        "Actual Expenditure (reporting date)",
     ):
         require(f"{name} :=" in dax_text, f"DAX measure is missing: {name}.")
+
+    query_dir = ROOT / "powerbi" / "PowerQuery"
+    query_specs = {
+        "Project Schedule": ("Project_Schedule.m", "project_schedule.csv"),
+        "Budget Tracker": ("Budget_Tracker.m", "budget_tracker.csv"),
+        "Resource Tracker": ("Resource_Tracker.m", "resource_tracker.csv"),
+        "Risk Register": ("Risk_Register.m", "risk_register.csv"),
+        "Procurement Tracker": ("Procurement_Tracker.m", "procurement_tracker.csv"),
+        "Capacity Planning": ("Capacity_Planning.m", "capacity_planning.csv"),
+        "Milestone Tracker": ("Milestone_Tracker.m", "milestone_tracker.csv"),
+        "Issue and Escalation Log": ("Issue_and_Escalation_Log.m", "issue_log.csv"),
+        "Testing and Commissioning": ("Testing_and_Commissioning.m", "testing_commissioning.csv"),
+        "Correction of Errors": ("Correction_of_Errors.m", "correction_of_errors.csv"),
+        "Date Dimension": ("Date_Dimension.m", "date_dimension.csv"),
+        "Availability Zone Dimension": ("Availability_Zone_Dimension.m", "availability_zone_dimension.csv"),
+        "Department Dimension": ("Department_Dimension.m", "department_dimension.csv"),
+        "Project Parameters": ("Project_Parameters.m", "project_parameters.csv"),
+    }
+    expected_m_files = {
+        "DataFolder.m", "ReadCsvFile.m",
+        *(filename for filename, _ in query_specs.values()),
+    }
+    actual_m_files = {path.name for path in query_dir.glob("*.m")}
+    require(actual_m_files == expected_m_files, "Power Query inputs do not match the documented source tables.")
+    require(
+        "Csv.Document" in (query_dir / "ReadCsvFile.m").read_text(encoding="utf-8")
+        and 'Encoding = 65001' in (query_dir / "ReadCsvFile.m").read_text(encoding="utf-8"),
+        "Shared Power Query loader must parse the UTF-8 CSV files.",
+    )
+    source_csv_by_table = {}
+    for query_name, (filename, csv_filename) in query_specs.items():
+        source_csv_by_table[query_name] = csv_filename
+        query_text = (query_dir / filename).read_text(encoding="utf-8")
+        for column in read_rows(csv_filename)[0]:
+            escaped_column = re.escape(column)
+            typed_column = re.search(
+                r'\{"' + escaped_column + r'",\s*(?:type text|type number|type date|Int64\.Type)\}',
+                query_text,
+            )
+            require(typed_column is not None, f"Power Query omits the type for {query_name}[{column}].")
+        require(
+            f'ReadCsvFile("{csv_filename}"' in query_text,
+            f"{filename} is not linked to its source CSV.",
+        )
+
+    dax_tables = {
+        **{table_name: csv_filename for table_name, csv_filename in source_csv_by_table.items()},
+    }
+    for table_name, column in re.findall(r"'([^']+)'\[([^\]]+)\]", dax_text):
+        require(table_name in dax_tables, f"DAX references unexpected model table {table_name!r}.")
+        require(
+            column in read_rows(dax_tables[table_name])[0],
+            f"DAX references missing source field {table_name}[{column}].",
+        )
+    measure_names = {
+        name.strip()
+        for name in re.findall(r"^([^\n/:][^\n]*?)\s+:=$", dax_text, flags=re.MULTILINE)
+    }
+    dax_expressions = re.sub(r"'[^']+'\[[^\]]+\]", "", dax_text)
+    measure_references = set(re.findall(r"\[([A-Za-z][A-Za-z0-9 _().%-]*)\]", dax_expressions))
+    unresolved_measures = measure_references - measure_names
+    require(not unresolved_measures, f"DAX references undefined measures: {sorted(unresolved_measures)}.")
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    require(
+        "not yet built" in readme and "Power BI screenshots are not included" in readme,
+        "README must disclose the unfinished Power BI pages and PBIX limitation.",
+    )
+    for screenshot in (
+        "screenshots/01-project-overview.png",
+        "screenshots/02-executive-dashboard.png",
+        "screenshots/03-gantt-chart.png",
+    ):
+        require(screenshot in readme, f"README does not embed {screenshot}.")
+        screenshot_path = ROOT / screenshot
+        require(screenshot_path.is_file(), f"Missing real Excel screenshot {screenshot}.")
+        header = screenshot_path.read_bytes()[:24]
+        require(
+            header[:8] == b"\x89PNG\r\n\x1a\n"
+            and struct.unpack(">II", header[16:24])[0] >= 1200
+            and struct.unpack(">I", header[20:24])[0] >= 700,
+            f"Expected a high-resolution PNG screenshot: {screenshot}.",
+        )
+
+    documentation = (
+        ROOT / "README.md",
+        *ROOT.glob("docs/*.md"),
+        *ROOT.glob("powerbi/*.md"),
+        *query_dir.glob("*.md"),
+    )
+    broken_links = []
+    for document in documentation:
+        content = document.read_text(encoding="utf-8")
+        for match in re.finditer(r"\]\(([^)]+)\)", content):
+            target = match.group(1)
+            if target.startswith(("https://", "http://", "mailto:")):
+                continue
+            destination = target.split("#", 1)[0]
+            if not destination:
+                continue
+            local_path = (document.parent / destination.replace("/", "\\")).resolve()
+            if not local_path.exists():
+                broken_links.append(f"{document.relative_to(ROOT)} -> {target}")
+    require(not broken_links, "Broken documentation links: " + "; ".join(broken_links))
+    print("Power BI assets passed: 14 explicitly typed M queries, DAX field/measure references, documentation and linked Excel screenshots.")
+
+
+def verify_powerbi_reconciliation() -> None:
+    tasks = read_rows("project_schedule.csv")
+    budgets = read_rows("budget_tracker.csv")
+    risks = read_rows("risk_register.csv")
+    procurement = read_rows("procurement_tracker.csv")
+    resources = read_rows("resource_tracker.csv")
+    capacity = read_rows("capacity_planning.csv")
+    milestones = read_rows("milestone_tracker.csv")
+    tests = read_rows("testing_commissioning.csv")
+    issues = read_rows("issue_log.csv")
+    total_budget = sum(float(row["Planned Budget"]) for row in budgets)
+    actual_spend = sum(float(row["Actual Expenditure"]) for row in budgets)
+    forecast_cost = sum(float(row["Forecast Final Cost"]) for row in budgets)
+    due_pos = [
+        row for row in procurement
+        if row["Expected Delivery Date"] <= REPORT_DATE.isoformat()
+    ]
+    on_time_due_pos = [
+        row for row in due_pos
+        if int(row["Delivered Quantity"]) >= int(row["Ordered Quantity"])
+        and int(row["Delivery Delay (Days)"]) == 0
+    ]
+    completed_milestones = [
+        row for row in milestones if row["Actual Date"]
+    ]
+    usable_racks = sum(int(row["Usable Rack Capacity (Racks)"]) for row in capacity)
+    operational_racks = sum(int(row["Operational Racks"]) for row in capacity)
+    commissioned_racks = sum(int(row["Commissioned Racks"]) for row in capacity)
+    installed_racks = sum(int(row["Installed Racks"]) for row in capacity)
+    planned_racks = sum(int(row["Planned Rack Capacity"]) for row in capacity)
+    test_completion = sum(float(row["Completion %"]) for row in tests) / len(tests)
+    completed_milestone_fraction = sum(
+        row["Milestone Status"] == "Completed" for row in milestones
+    ) / len(milestones)
+    commissioned_fraction = commissioned_racks / planned_racks
+    risk_closure_fraction = sum(row["Current Status"] == "Resolved" for row in risks) / len(risks)
+    handover_readiness = (
+        0.5 * test_completion + 0.3 * commissioned_fraction
+        + 0.2 * completed_milestone_fraction
+    )
+    forecast_handover = max(
+        date.fromisoformat(row["Forecast Handover Date"]) for row in capacity
+    )
+    need_by = min(date.fromisoformat(row["Need-By Date"]) for row in capacity)
+
+    expected = {
+        "Total Planned Budget": total_budget,
+        "Total Actual Expenditure": actual_spend,
+        "Forecast Final Cost": forecast_cost,
+        "Budget Variance": total_budget - forecast_cost,
+        "Budget Utilization": actual_spend / total_budget,
+        "Total Tasks": len({row["Task ID"] for row in tasks}),
+        "Completed Tasks": sum(row["Task Status"] == "Complete" for row in tasks),
+        "Overall Project Completion": sum(float(row["Completion Percentage"]) for row in tasks) / len(tasks),
+        "Delayed Tasks": sum(row["Task Status"] == "Delayed" for row in tasks),
+        "Late Completed Tasks": sum(
+            row["Task Status"] == "Complete" and int(row["Schedule Variance (Days)"]) > 0
+            for row in tasks
+        ),
+        "On-Time Milestone Percentage": (
+            sum(row["Actual Date"] <= row["Baseline Date"] for row in completed_milestones)
+            / len(completed_milestones)
+            if completed_milestones else 0
+        ),
+        "Open Risks": sum(row["Current Status"] != "Resolved" for row in risks),
+        "High Severity Risks": sum(
+            row["Severity"] in {"High", "Critical"} and row["Current Status"] != "Resolved"
+            for row in risks
+        ),
+        "Risk Closure Percentage": risk_closure_fraction,
+        "Procurement POs Due by Reporting Date": len(due_pos),
+        "Procurement Delivery Performance": len(on_time_due_pos) / len(due_pos) if due_pos else 0,
+        "Resource Utilization": (
+            sum(float(row["Actual Allocation (FTE)"]) for row in resources)
+            / sum(float(row["Available Capacity (FTE)"]) for row in resources)
+        ),
+        "Installed Rack Capacity": installed_racks,
+        "Commissioned Rack Capacity": commissioned_racks,
+        "Operational Rack Capacity": operational_racks,
+        "Usable Rack Capacity": usable_racks,
+        "Capacity Utilization": operational_racks / usable_racks if usable_racks else 0,
+        "Capacity Shortfall": max(
+            0,
+            sum(int(row["Forecast Demand (Racks)"]) for row in capacity) - usable_racks,
+        ),
+        "Testing Completion Percentage": test_completion,
+        "Testing Pass Percentage": (
+            sum(row["Test Status"] == "Passed" for row in tests)
+            / sum(row["Test Status"] in {"Passed", "Failed"} for row in tests)
+        ),
+        "Handover Readiness": handover_readiness,
+        "Overdue Open Risk Actions": sum(
+            row["Current Status"] != "Resolved"
+            and row["Target Resolution Date"] < REPORT_DATE.isoformat()
+            for row in risks
+        ),
+        "Open Issues": sum(row["Issue Status"] != "Resolved" for row in issues),
+        "Overdue Open Issues": sum(
+            row["Issue Status"] != "Resolved"
+            and row["Target Resolution Date"] < REPORT_DATE.isoformat()
+            for row in issues
+        ),
+    }
+    expected.update({
+        "Forecast Handover Date": forecast_handover,
+        "Need-By Variance (Days)": (forecast_handover - need_by).days,
+    })
+
+    assertions = {
+        "Total Planned Budget": 400_000_000,
+        "Total Actual Expenditure": 208_800_000,
+        "Forecast Final Cost": 424_800_000,
+        "Budget Variance": -24_800_000,
+        "Overall Project Completion": 0.540952380952381,
+        "Delayed Tasks": 8,
+        "Open Risks": 20,
+        "High Severity Risks": 12,
+        "Procurement POs Due by Reporting Date": 8,
+        "Operational Rack Capacity": 17,
+        "Usable Rack Capacity": 23,
+        "Testing Completion Percentage": 0.40625,
+        "Testing Pass Percentage": 0.6,
+    }
+    for name, target in assertions.items():
+        require(abs(float(expected[name]) - target) < 1e-8, f"Independent Power BI/source reconciliation changed for {name}.")
+    print(
+        f"Power BI/DAX source reconciliation passed: "
+        f"INR {actual_spend:,.0f} actual / INR {forecast_cost:,.0f} forecast, "
+        f"{len(due_pos)} due POs, {operational_racks}/{usable_racks} operational/usable racks, "
+        f"{test_completion:.2%} testing completion."
+    )
+
 
 def main() -> int:
     verify_csv_datasets()
     verify_excel_workbook()
+    verify_powerbi_reconciliation()
     print("All available portfolio validations passed.")
     return 0
 

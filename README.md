@@ -1,240 +1,220 @@
 # Data Center Infrastructure Deployment & Capacity Planning Dashboard
 
-> **SIMULATED PORTFOLIO PROJECT.** Every schedule, cost, supplier, location, risk, incident, and capacity figure in this folder is invented for learning. The hypothetical AZ-01 and AZ-02 sites are in India. No real Amazon infrastructure or confidential operational data is used.
+> **SIMULATED ENGINEERING PORTFOLIO PROJECT.** Every facility, date, task, supplier, cost, risk, test, owner and capacity figure is fictional. AZ-01 and AZ-02 represent hypothetical sites in India. The datasets are labelled simulated and contain no real facility data.
 
-This beginner-friendly exercise follows a six-month, two-zone infrastructure deployment from requirements through customer handover. It combines a formula-driven Excel management workbook, labelled CSV source data, and an implementation guide for a seven-page Power BI report.
+This project models a six-month data-center build from capacity planning through handover. A formula-driven Excel workbook and reproducible CSV sources support technical delivery tracking. Power BI Desktop is not installed in the build environment, so this repository includes executable Power Query scripts, a DAX measures library, a documented star schema and a detailed seven-page report build specification—not a fabricated PBIX.
 
-## Contents and status
+## Project overview
 
-| Deliverable | File or folder | Status |
-|---|---|---|
-| Excel management workbook | [`Data_Center_Infrastructure_Management.xlsx`](Data_Center_Infrastructure_Management.xlsx) | Built and verified in Microsoft Excel; 13 requested management sheets, 10 native Excel tables, 3 PivotTables, 3 native slicers, formulas, dropdowns, conditional formatting and charts |
-| Synthetic data | [`data/`](data/) | 14 model-ready UTF-8 CSV datasets plus a dataset manifest. Every CSV row is labelled as simulated. |
-| Excel screenshots | [`screenshots/`](screenshots/) | Genuine desktop captures of the completed Project Overview, interactive Executive Dashboard and Gantt workbook tabs |
-| Reproducible build | [`scripts/build_project.ps1`](scripts/build_project.ps1) | Runs the deterministic data/workbook generator and native Excel enhancement |
-| Excel and CSV generator | [`scripts/generate_project.py`](scripts/generate_project.py) | Rebuilds the inputs, 13 requested worksheets, Gantt, Excel KPI dashboard, model diagram and Power BI assets |
-| Power BI measures | [`powerbi/measures.dax`](powerbi/measures.dax) | Implementable measures with safe division, defined cut-off and stated units |
-| Power BI setup | [`powerbi/POWER_BI_BUILD_GUIDE.md`](powerbi/POWER_BI_BUILD_GUIDE.md) | Import, Power Query, model, relationships, visuals and verification steps |
-| Data model | [`docs/data_model.svg`](docs/data_model.svg), [`powerbi/DATA_MODEL_RELATIONSHIPS.md`](powerbi/DATA_MODEL_RELATIONSHIPS.md) | Relationship diagram and one-to-many relationship explanations |
-| Readable data dictionary | [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) | Files, grain, key fields and business rules |
-| Project demonstration | [`docs/DEMONSTRATION_SCRIPT.md`](docs/DEMONSTRATION_SCRIPT.md) | A short, truthful interview walkthrough |
-| Interview preparation | [`docs/INTERVIEW_QUESTIONS_AND_ANSWERS.md`](docs/INTERVIEW_QUESTIONS_AND_ANSWERS.md) | 20 entry-level project questions and answer prompts |
-| Executive status report | [`docs/EXECUTIVE_STATUS_REPORT.md`](docs/EXECUTIVE_STATUS_REPORT.md) | Verified synthetic reporting-date snapshot |
-| Resume bullets | [`RESUME_BULLETS.md`](RESUME_BULLETS.md) | Three ATS-friendly bullets based on the completed simulation |
-
-**Power BI Desktop is not installed in the generation environment.** Therefore, there is deliberately no `.pbix` file. Build and save a genuine PBIX locally by following the included Power BI guide. Do not describe the manual design as a completed published Power BI dashboard.
-
-## Problem, purpose, and learning objectives
-
-Data-center program teams need one dependable view of dates, cost, delivery, staffing, risk, technical readiness, and handover. Separate spreadsheets make it difficult to spot a late long-lead purchase, compare a forecast with the baseline, or distinguish an installed rack from one that is safe to use.
-
-The project demonstrates how an entry-level technical infrastructure program manager can:
-
-- maintain an auditable schedule and milestone baseline;
-- plan costs, actual spend, commitments, resource demand and procurement;
-- score and explain delivery risks and issues;
-- calculate usable IT capacity from power, cooling and commissioning evidence;
-- summarize the status at one fixed reporting date; and
-- build a small Excel-to-Power-BI reporting workflow without relying on any real-company data.
-
-## Scenario and fixed assumptions
-
-| Assumption | Simulated value |
+| Assumption | Simulated baseline |
 |---|---|
-| Duration | 1 January–30 June 2027 (six months) |
-| Reporting cut-off | 31 March 2027 |
-| Facilities | Hypothetical AZ-01 and AZ-02, India |
-| Rack target | 200 total: 100 per zone |
-| IT load | 6 kW per rack; 600 kW per zone; 1,200 kW (1.2 MW) total |
-| Budget | ₹40 crore (INR 400,000,000) |
-| Lifecycle | Seven phases; 9 tasks per phase; 63 uniquely identified tasks |
-| Currency | INR; crore is only a display unit in executive summaries |
+| Delivery period | January 1–June 30, 2027 |
+| Reporting cut-off | March 31, 2027 |
+| Availability zones | AZ-01 and AZ-02, India (hypothetical) |
+| Planned racks | 200 total; 100 per zone |
+| Design IT load | 6 kW per rack; 600 kW per zone; 1,200 kW (1.2 MW) total |
+| Project budget | ₹40 crore (INR 400,000,000) |
+| Delivery plan | 7 phases; 9 tasks per phase; 63 uniquely identified activities |
+| Cross-functional teams | 12 engineering, planning, commercial, supply and operations teams |
 
-All dates are scenario dates; they do not change based on the machine's current date. Future monthly actual spend is blank/zero at the March 31 snapshot, not a forecast of expenses already paid.
+## Problem statement and objectives
 
-## Folder guide
+Programme teams need a consistent way to track the schedule, expenditure, staffing, equipment, risks, issues, technical readiness and customer handover. Independent trackers can make it difficult to connect a late delivery with a commissioning dependency or to distinguish installed equipment from usable capacity.
+
+This simulation demonstrates how to:
+
+- maintain a dated task baseline, forecast and traceable dependencies;
+- reconcile planned, actual, committed and forecast expenditure;
+- monitor procurement, team utilization, risks, issues and milestones;
+- calculate usable rack capacity from commissioning, power and cooling;
+- build a filterable Excel status report and a reproducible Power BI model; and
+- validate the outputs while keeping reporting cut-off and data provenance explicit.
+
+## Technology stack and system architecture
+
+- **Python 3.11 and openpyxl:** deterministic synthetic datasets, workbook layout, formulas, charts, validation and reproducible build.
+- **Excel desktop for Windows:** native Excel tables, PivotTables, slicers and formula recalculation.
+- **Power Query M:** independent, explicitly typed CSV import queries for the fourteen model tables.
+- **Power BI Desktop and DAX:** the documented local semantic model and interactive report; Desktop is required to create and render the PBIX.
+
+```text
+Synthetic CSV files (source layer)
+           |                         `dataset_manifest.csv` (documentation only)
+           +--> Excel tables --> formulas, Gantt, PivotTables, slicers, KPI workbook
+           |
+           +--> Power Query M --> date / department / availability-zone dimensions
+                                      | one-to-many, single-direction relationships
+                                      +--> separate schedule, budget, capacity, risk,
+                                           resource, procurement, milestone, issue,
+                                           commissioning and incident facts
+                                            --> DAX measures --> seven Power BI pages
+```
+
+CSV source fields are stored with UTF-8 encoding and a per-row simulated-data label. Counts are whole numbers; percentages are decimals (`0.25` = `25%`); currency values are INR, not crores; dates are ISO `YYYY-MM-DD`. The fixed report cut-off is March 31, 2027—not the computer's current date.
+
+### Repository layout
 
 ```text
 .
 |-- Data_Center_Infrastructure_Management.xlsx
 |-- README.md
-|-- RESUME_BULLETS.md
 |-- requirements.txt
-|-- data/
-|   |-- dataset_manifest.csv
-|   |-- project_schedule.csv
-|   |-- budget_tracker.csv
-|   `-- ...11 other labelled source/dimension CSV files
-|-- docs/
-|   |-- data_model.svg
-|   |-- DATA_DICTIONARY.md
-|   |-- DEMONSTRATION_SCRIPT.md
-|   |-- EXECUTIVE_STATUS_REPORT.md
-|   `-- INTERVIEW_QUESTIONS_AND_ANSWERS.md
+|-- data/                       14 model CSVs + dataset manifest
+|-- docs/                       data dictionary, model diagram, status, walkthrough
 |-- powerbi/
 |   |-- measures.dax
 |   |-- DATA_MODEL_RELATIONSHIPS.md
-|   `-- POWER_BI_BUILD_GUIDE.md
-|-- screenshots/
-|   |-- 01-project-overview.png
-|   |-- 02-executive-dashboard.png
-|   `-- 03-gantt-chart.png
-`-- scripts/
-    |-- build_project.ps1
-    |-- generate_project.py
-    |-- validate_project.py
-    `-- add_excel_pivots.ps1
+|   |-- POWER_BI_BUILD_GUIDE.md
+|   `-- PowerQuery/             14 typed queries + CSV loader + local folder setting
+|-- screenshots/                genuine screenshots of completed Excel sheets
+`-- scripts/                    deterministic build, Excel automation and validation
 ```
 
-## Technology and architecture
+## Data model
 
-- **Python 3.11 + openpyxl:** create reproducible, explicitly simulated CSV data, workbook layout, formulas, data validation, conditional formatting and Excel charts.
-- **Microsoft Excel for Windows:** convert the source ranges into native Excel tables; create real PivotTables and slicers; calculate and cache formulas. The workbook is saved as an ordinary editable `.xlsx`.
-- **Power Query:** import the versioned CSV files (or Excel tables), set explicit types and refresh transformations.
-- **Power BI Desktop + DAX:** build the manually guided star-schema model, reporting measures, pages, slicers and visuals locally. The installed Power BI application is a prerequisite, not a delivered PBIX.
+The supplied [star-schema diagram](docs/data_model.svg) and [relationship dictionary](powerbi/DATA_MODEL_RELATIONSHIPS.md) describe the keys, fact grains, active date roles and filtering rules.
 
-The report cut-off is fixed at March 31, 2027. CSVs are the traceable import layer; the Excel workbook contains formulas for spreadsheet users; DAX repeats clearly defined measures for the optional Power BI model. Project schedule, budget, procurement, capacity, milestones, risk, issue, resource and testing facts are kept separate to avoid joining and double-counting unrelated row grains.
-
-## Data dictionary and the lifecycle
-
-Full column-level detail is in [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md); [`data/dataset_manifest.csv`](data/dataset_manifest.csv) lists each source file, its row grain, key, reporting date and simulated-data classification.
-
-| Phase | Example schedule work | Primary collaborating teams |
-|---|---|---|
-| 1. Requirements and capacity planning | Rack/power assumptions, need-by dates, baseline approval | Planning, Operations, Finance |
-| 2. Infrastructure design | Electrical single-line diagrams, cooling, network and control design | Electrical Engineering, Mechanical Engineering, Fiber and Network, Controls, Quality Assurance |
-| 3. Procurement | Purchase orders, supplier quality and delivery follow-up | Procurement, Supply Chain, Finance |
-| 4. Construction and installation | Work permits, containment, rack and cooling installation | Construction, Electrical Engineering, Mechanical Engineering, Quality Assurance |
-| 5. Electrical and network integration | Power distribution, UPS energization, fiber, switching, alarms | Electrical Engineering, Fiber and Network, Controls |
-| 6. Testing and commissioning | Witnessed system tests, issue rework, readiness certification | Commissioning, Quality Assurance, Electrical Engineering, Mechanical Engineering, Fiber and Network |
-| 7. Customer handover | Training, evidence packs, asset acceptance and sign-off | Operations, Commissioning, Planning |
-
-The 12 named teams are Planning, Finance, Procurement, Construction, Electrical Engineering, Mechanical Engineering, Controls, Fiber and Network, Commissioning, Operations, Supply Chain and Quality Assurance.
-
-## Business rules and KPI definitions
-
-| Measure | Definition |
+| Dimension | Filters these fact tables |
 |---|---|
-| Overall completion | Average task completion fraction; each unique task contributes once. |
-| Schedule variance, days | Actual completion minus planned end for a completed task; otherwise forecast completion minus planned end. Positive days are late; negative days are early. |
-| Delayed task status | Snapshot label for an incomplete task forecast late. The Power BI `Delayed Tasks` measure also catches completed-late tasks from their positive date variance. |
-| Budget remaining | Planned budget minus actual spend minus outstanding commitments for that department-month. |
-| Forecast final cost | Reported-period actual spend plus a 108% plan-based estimate for unreported future months. This is a deliberately simple simulated estimate, not a contract or financial forecast. |
-| Budget variance | Planned budget minus forecast final cost. Positive is favourable; negative means forecast overspend. |
-| Budget utilization | Actual expenditure through the reporting date divided by total planned budget. |
-| Risk score | Probability (1–5) × impact (1–5). Severity is Critical (16–25), High (10–15), Medium (5–9), or Low (1–4). Resolved risks remain in the register but do not count as open high/critical risks. |
-| Delivery delay | Full deliveries use actual minus expected delivery, floored at zero. Incomplete past-due orders use the reporting date minus expected date; future due dates have zero current delay. |
-| Resource utilization | Actual allocated FTE divided by available capacity FTE. More than 100% flags an over-allocation. Resource shortage is planned FTE minus available FTE, floored at zero. |
-| Usable rack capacity | Minimum of commissioned racks, whole rack-equivalents supported by available power, and whole rack-equivalents supported by available cooling. Installed count alone never grants usable capacity. |
-| Capacity utilization | Operational racks divided by rack-ready usable capacity; safe-divide returns zero when usable capacity is zero. |
-| Procurement performance | Fully delivered POs delivered by their expected dates divided by all distinct POs. |
-| Testing completion | Average test-completion fraction, with passed/failed = 100%, in-progress = 50%, not-started/blocked = 0%. |
-| Testing pass rate | Passed tests divided by passed plus failed tests. Unexecuted tests are not counted as passed. |
-| Handover readiness | Weighted readiness indicator: 50% testing completion + 30% commissioned racks / planned racks + 20% completed milestones / total milestones. It is not a formal acceptance decision. |
+| Date Dimension (`Date`) | Schedule by planned start; Budget by month-start; Risk and Issues by resolution target; Procurement by expected delivery; Capacity by need-by; Milestones by baseline; Commissioning by planned test; COE by incident date. |
+| Availability Zone Dimension (`Availability Zone`) | Schedule, Procurement, Capacity, Milestones, Issues, and Testing/Commissioning. |
+| Department Dimension (`Department`) | Schedule, Budget, Resources, Risk owner department, Issues and Testing/Commissioning. |
 
-These are teaching definitions chosen for the simulation. Ask the business owner before reusing them for a real construction, commissioning or finance process.
+Each relationship is one-to-many and single-direction from dimension to fact. **Do not relate fact tables to one another.** Project Parameters is a disconnected assumptions table. The budget data has department/month grain and no AZ allocation; an AZ filter must not be presented as splitting costs by facility. The budget date key is the first of each month, so use `Date Dimension[Year-Month]` for monthly financial analysis.
 
-## Excel workbook: sheets and use
+## Seven-phase delivery lifecycle
 
-The 13 named tabs supplied in the request are present. Excel adds one supporting **Pivot Tables** sheet and a hidden **Lookup Lists** sheet; those are implementation support, not extra model facts.
+| Phase | Example work |
+|---|---|
+| 1. Requirements and capacity planning | Rack/power assumptions, demand, need-by dates and baseline |
+| 2. Infrastructure design | Electrical, cooling, rack-layout, network and control design |
+| 3. Procurement | Orders, supplier quality and delivery follow-up |
+| 4. Construction and installation | Permits, containment, racks, cooling and inspection |
+| 5. Electrical and network integration | UPS, power distribution, fiber, switching and monitoring |
+| 6. Testing and commissioning | Electrical, UPS, cooling, network, controls and safety acceptance |
+| 7. Customer handover | Evidence pack, operations training, zone acceptance and lessons learned |
 
-1. **Project Overview** — scenario, baseline assumptions, KPI cards and visible data-integrity checks.
-2. **Master Project Schedule** — 63 activities, zones, seven phases, owners, planned/actual/forecast dates, dependencies, percent complete, priority, formula-driven variance and snapshot status.
-3. **Gantt Chart** — 26 weekly periods, with formula-linked planned/actual bars for up to 100 schedule rows; late rows highlighted.
-4. **Budget Tracker** — 72 department-month records; planned, actual, committed, remaining, forecast, variance and utilization formulas.
-5. **Resource Tracker** — 12 team allocations, actual FTE, availability, utilization and formula-driven shortage.
-6. **Risk Register** — 22 simulated risks with probability × impact, formula-driven severity, owner, mitigation and current status.
-7. **Procurement Tracker** — 21 sample POs with delivered quantities, due/actual dates, calculated delay, cost and delivery status.
-8. **Capacity Planning** — one snapshot per zone; actual racks, power, cooling, needs and formula-derived rack-ready capacity.
-9. **Milestone Tracker** — 14 zone milestones with baseline/forecast/actual dates and date variance.
-10. **Issue and Escalation Log** — 14 sample technical or delivery issues with priority, owner, action and due date.
-11. **Testing and Commissioning** — 16 zone-specific acceptance/readiness checks with results and completion formulas.
-12. **Correction of Errors (COE)** — six training examples connecting cause, impact, correction, prevention and lesson.
-13. **Executive Dashboard** — KPI cards, formula-driven summary charts, and AZ/department dropdown filters. Native Excel PivotTables and three clickable slicers filter the companion pivot summaries.
+The 12 represented delivery functions are Planning, Finance, Procurement, Construction, Electrical Engineering, Mechanical Engineering, Controls, Fiber and Network, Commissioning, Operations, Supply Chain and Quality Assurance.
 
-Table headings are filterable; update the simulated records and select **Data > Refresh All** to refresh pivots. Do not type into formula cells unless you intend to replace the calculation. Weekly gantt fills use a one-week resolution; date-level analysis belongs in the schedule table.
+## Excel workbook features
 
-## Screenshots
+The verified [Excel workbook](Data_Center_Infrastructure_Management.xlsx) contains all thirteen requested management sheets:
 
-These are actual captures of the Windows Excel workbook, not fabricated mockups. **All shown project content is fictional and simulated.** Power BI is described in the included build guide; these screenshots do not represent an exported or published Power BI report.
+1. **Project Overview:** fixed assumptions, reporting-date KPI cards and visible integrity checks.
+2. **Master Project Schedule:** 63 unique activities, owners, team, phase, AZ, dependencies, planned/actual/forecast dates, status, priority and formula-driven schedule variance.
+3. **Gantt Chart:** weekly planned and actual progress over 26 weeks, with color-coded bars and space for up to 100 tasks.
+4. **Budget Tracker:** 72 department/month records with planned, actual, committed, remaining, forecast, variance and utilization formulas.
+5. **Resource Tracker:** 12 department allocations with FTE availability, utilization and shortages.
+6. **Risk Register:** 22 risks with formula-derived score and severity.
+7. **Procurement Tracker:** 21 purchase orders, actual/expected receipts, delivery status and calculated delay.
+8. **Capacity Planning:** one AZ snapshot per row with installed, commissioned, operational, power, cooling and usable racks.
+9. **Milestone Tracker:** 14 zone-specific baseline, forecast and actual records.
+10. **Issue and Escalation Log:** 14 accountable simulated blockers and corrective actions.
+11. **Testing and Commissioning:** 16 zone-specific technical and handover checks.
+12. **Correction of Errors (COE):** six synthetic incident-learning examples.
+13. **Executive Dashboard:** KPI cards, summary charts, AZ/department dropdown filters and three native Excel slicers for companion PivotTables.
 
-### Project overview
+Excel provides ten native tables, three PivotTables, dropdown validation, conditional formatting and a formula-linked Gantt. The build script recalculates and caches the formulas in Excel. Use **Data > Refresh All** after changing table inputs.
 
-![Excel Project Overview with fixed project assumptions and reporting-date KPIs](screenshots/01-project-overview.png)
+## Power BI report specification and implementation status
 
-### Interactive executive dashboard
+All seven pages are **specified but not yet built or visually verified**. Use the runnable-per-query [Power Query scripts](powerbi/PowerQuery/README.md), the [Power BI build guide](powerbi/POWER_BI_BUILD_GUIDE.md), the [relationship guide](powerbi/DATA_MODEL_RELATIONSHIPS.md) and the [DAX library](powerbi/measures.dax) to create the report locally.
 
-![Excel executive dashboard with PivotTables, slicers, and charts](screenshots/02-executive-dashboard.png)
+| Page | Recommended visuals and fields | Primary slicers/interactions |
+|---|---|---|
+| **1. Executive Overview** | Completion, planned/actual cost, variance, completed/on-time milestones, delayed tasks, high-severity open risks, operational racks and forecast handover cards; zone status table. | AZ, department, reporting cut-off; select a zone to cross-filter applicable delivery visuals. |
+| **2. Schedule Management** | Weekly matrix Gantt with planned/actual colored bars; phase/department progress; late-task detail with owner and positive schedule variance; upcoming milestones. | AZ, department, phase, status and week. Phase filtering applies to schedule rows, not unrelated facts. |
+| **3. Financial Management** | Monthly planned vs. actual columns; department actual/forecast cost and variance; utilization and forecast cards. Distinguish zero future actuals from forecast. | Year-Month and department. No AZ breakdown is available in the source data. |
+| **4. Capacity Planning** | Planned/installed/commissioned/operational rack comparison by AZ; power and cooling utilization; usable supply vs. forecast demand; need-by vs. handover dates. | AZ and date, with commissioned and usable counts visible together. |
+| **5. Risk and Issue Management** | 5×5 probability/impact risk heatmap; severity distribution; overdue open-risk actions; issue priority/status by responsible team; risk and issue detail tables. | Owner department and separate risk/issue statuses. Risk records have no AZ field, so AZ filters issues only; risk KPIs remain programme-wide. |
+| **6. Procurement and Resource Management** | PO ordered vs. delivered quantity; due/late/unreceived orders; due-PO on-time performance by supplier; FTE utilization and shortage by team. | AZ, department and due month. |
+| **7. Commissioning and Handover** | Check pass/fail and completion; readiness by zone/system; commissioned and operational capacity; baseline-vs-forecast milestone dates; documented handover-readiness indicator. | AZ, responsible department, test status and planned test date. |
 
-### Weekly delivery Gantt
+The report guide gives exact matrix field wells, conditional-formatting fields, slicer scope, default 16:9 theme, drill-through detail and cross-filter rules. It recommends a built-in Power BI Matrix for the schedule Gantt and risk heatmap; no custom visual download is required.
 
-![Excel weekly Gantt with schedule status, actual progress and project dates](screenshots/03-gantt-chart.png)
+**PBIX and Power BI screenshots are not included.** Power BI Desktop is unavailable in this environment. A native report cannot be responsibly created, rendered, tested or captured without the application. The three committed images below are real Excel screenshots—not Power BI page previews. No mockups are presented as completed report pages. Remaining desktop steps and the screenshot capture checklist are documented in the Power BI guide.
 
-## Power BI pages and model
+## Dashboard screenshots
 
-The planned seven pages are **Executive Overview**, **Schedule Management**, **Financial Management**, **Capacity Planning**, **Risk and Issue Management**, **Procurement and Resources**, and **Commissioning and Handover**. The build guide describes cards, tables, a risk matrix, a Gantt/matrix option, drill-through, sensible slicers and a clean navy/white/grey/green/amber/red theme.
+All images are genuine screenshots of the completed Windows Excel workbook. The scenario numbers and facility content shown are simulated.
 
-Use the supplied [`docs/data_model.svg`](docs/data_model.svg) and [`powerbi/DATA_MODEL_RELATIONSHIPS.md`](powerbi/DATA_MODEL_RELATIONSHIPS.md) to create one-to-many, single-direction links from Date, Availability Zone and Department dimensions into their applicable fact tables. Do not relate fact tables directly. The reporting date is a known constant, not `TODAY()`. Detailed import steps and all DAX are provided in [`powerbi/POWER_BI_BUILD_GUIDE.md`](powerbi/POWER_BI_BUILD_GUIDE.md) and [`powerbi/measures.dax`](powerbi/measures.dax).
+### Excel Project Overview
 
-Budget has department/month grain and no AZ split, so an AZ slicer must not be expected to change its total. Each fact has only one active date role; build role-playing date dimensions if a report must filter two date columns at once.
+![Excel Project Overview showing the simulated assumptions and validated reporting-date KPI cards](screenshots/01-project-overview.png)
 
-## Install and rebuild on Windows
+### Excel Executive Dashboard
 
-### Prerequisites
+![Excel Executive Dashboard with PivotTables, interactive slicers and charts](screenshots/02-executive-dashboard.png)
 
-1. Windows 10/11, Microsoft Excel desktop, Python 3.11, and PowerShell.
-2. For the Power BI report only, install Microsoft Power BI Desktop locally.
+### Excel weekly deployment Gantt
 
-### Build all available deliverables
+![Excel Gantt with simulated tasks and weekly color-coded planned and actual bars](screenshots/03-gantt-chart.png)
 
-From this project folder, open PowerShell and run:
+## KPI definitions and business rules
+
+| KPI | Definition |
+|---|---|
+| Overall task completion | Mean completion fraction across each distinct schedule task exactly once. |
+| Schedule variance (days) | Actual finish minus baseline finish if complete; otherwise forecast finish minus baseline. Positive is late. |
+| Delayed tasks | Incomplete snapshot tasks forecast to finish after baseline; a late completed task remains Complete but carries positive variance. |
+| Budget remaining | Planned amount − actual spend − outstanding commitment. |
+| Forecast final cost | January–March actual spend plus a fixed 108%-of-plan estimate for each unreported month. It is an explicit scenario formula, not a validated estimate at completion. |
+| Budget variance | Planned budget − forecast final cost. Negative indicates forecast overspend. |
+| Cost utilization | Actual expenditure ÷ planned project budget. Future-month actuals are deliberately zero at the reporting cut-off. |
+| Risk score/severity | Probability (1–5) × impact (1–5); Critical 16–25, High 10–15, Medium 5–9, Low 1–4. Resolved items are excluded from open risk KPIs. |
+| Procurement performance | Fully delivered purchase orders on time ÷ orders due on or before March 31, 2027. Future orders are not counted in the denominator. |
+| Resource utilization | Actual allocated FTE ÷ available FTE. The shortage is `max(0, planned FTE - available FTE)`. |
+| Usable rack capacity | Minimum of commissioned racks, available-power rack equivalents, and available-cooling rack equivalents. Installed count alone is not capacity. |
+| Capacity utilization | Operational racks ÷ usable rack-ready racks, with safe division. |
+| Testing completion | Average row completion fraction: passed/failed = 100%, in-progress = 50%, not started/blocked = 0%. |
+| Test pass rate | Passed checks ÷ checks that passed or failed; unexecuted checks are excluded. |
+| Handover readiness | Scenario indicator: 50% test completion + 30% commissioned racks/planned racks + 20% complete milestones/all milestones. It is not a formal acceptance gate. |
+
+## Setup and reproducible build
+
+### Local Excel and synthetic data
+
+Requirements: Windows, Python 3.11, PowerShell, Microsoft Excel desktop. In PowerShell, from the repository root:
 
 ```powershell
 py -3.11 -m pip install -r requirements.txt
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_project.ps1
 ```
 
-The build deterministically rewrites the synthetic datasets/workbook/Power BI guide files, then uses local Excel automation to add genuine Excel tables, PivotTables, slicers and recalculated/cached cell values. It does not contact a supplier or external infrastructure system. Do not run the generator over user-edited synthetic data that you want to keep: regenerating resets the example to its deterministic baseline.
+The deterministic build regenerates the labelled CSV source data and workbook, creates the Excel tables/PivotTables/slicers using local Excel automation, recalculates formulas and runs `scripts/validate_project.py`. **Regeneration resets the sample data.** Back up any changes first.
 
-If you only want to regenerate CSVs and workbook layout without Excel automation, run `py -3.11 .\scripts\generate_project.py`. The PowerShell enhancement is required for native Excel PivotTables/slicers and pre-calculated formula values.
+To rerun just the data/workbook-layout generator, use `py -3.11 .\scripts\generate_project.py`; Excel automation is required to add native PivotTables/slicers and to refresh cached formula values. The `.m` scripts are emitted by the same generator and can be regenerated independently from the CSV files.
 
-## Refresh in Excel / import in Power BI
+### Local Power BI report
 
-- Open the `.xlsx` using **Excel desktop**. Recalculation is set to automatic. Edit an input cell, review the related formula and choose **Data > Refresh All** to update the PivotTables.
-- In Power BI Desktop, load the 14 source tables listed in `powerbi/POWER_BI_BUILD_GUIDE.md`. `dataset_manifest.csv` documents the source and is not a model fact. Each source table has an explicit `Data Classification` label column; keep it for provenance or remove it consistently in Power Query.
-- Set dates with the stated locale, amounts to numeric INR, counts to whole numbers and percentage decimals to Percentage format. `0.25` means 25%.
-- Create the documented one-to-many relationships, paste the DAX measures, create report pages, and validate before presenting. Save a real PBIX on the machine that has Power BI Desktop.
+Install Microsoft Power BI Desktop, open **Transform data**, paste `DataFolder.m`, set it to the local `data` path, then add `ReadCsvFile.m` and each of the fourteen typed queries as separate named queries. Disable loading of the loader function. Close and apply; create the documented model relationships; paste the DAX library; follow the page-by-page visual specification. Reconcile all KPIs before saving the real report as `Data_Center_Infrastructure_Management.pbix`. Only take the seven genuine Power BI page screenshots after each page is built and validated.
 
-## Testing and validation
+## Validation results
 
-The deterministic generator runs source-level checks before writing the workbook:
+The executed Windows Excel build and data validation check:
 
-- the budget allocation reconciles exactly to INR 400,000,000;
-- the schedule has 63 unique IDs and every semicolon-separated dependency exists;
-- planned task dates and known actual start/completion dates are chronological;
-- risk probability/impact values are in the 1–5 range;
-- planned resource demand exceeds available capacity by 5 FTE across three teams;
-- planned capacity is 100 racks per zone and 1,200 kW total;
-- operational racks do not exceed commissioning; commissioned racks do not exceed installed racks; rack-ready capacity is bounded by power and cooling;
-- data/model CSVs are explicitly marked simulated and include a manifest.
+- 15 labelled CSVs (14 model tables plus a manifest), unique keys, non-missing required values and valid dependency references;
+- 63 schedule IDs, chronological planned/actual dates and non-overlapping planned predecessor end/start;
+- a reconciled INR 400,000,000 plan, and the documented actual/commitment/future-forecast rules;
+- probability/impact risk arithmetic and severity thresholds;
+- two 100-rack AZ plans and a 1,200 kW total design load;
+- `Operational ≤ Commissioned ≤ Installed ≤ Planned`, with usable capacity independently capped by commissioned racks and both power and cooling;
+- the thirteen requested Excel tabs, ten native Excel tables, two native Excel charts, dropdowns, three PivotTables and three slicers; and
+- recalculated Excel KPI values that match the CSV-level calculations.
 
-The full Windows Excel build additionally confirms 63 schedule rows, 22 risk rows, 10 native data tables, 3 native PivotTables and 3 slicer caches. It calculates and caches formula values before saving. Project Overview contains in-workbook budget, ID and capacity checks.
+The Power BI model/DAX have not been executed or visually validated in Power BI Desktop here. They are implementation inputs—not a claim of a completed PBIX. Run the documented desktop checks after creating the report.
 
-For the Power BI model, reconcile at the **same** March 31 cut-off: ₹40 crore planned, ₹20.88 crore actual, ₹42.48 crore forecast, 63 task IDs, 22 risks, 14 milestones, and 17 operational racks. Budget may not split by zone, and unexecuted tests may not be counted as passed.
+## Verified sample findings at 31-Mar-2027
 
-## Verified sample findings (simulated)
-
-At the fixed reporting date, Excel calculates **54.1% average task completion**, **₹20.88 crore actual expenditure**, and a **₹42.48 crore forecast**. The forecast is ₹2.48 crore above the ₹40 crore plan (negative favourable variance). It reports 8 currently delayed/incomplete task statuses and 12 open high/critical risks. Each zone has an eventual 100-rack plan, but only 17 racks are operational now; usable capacity is 23 racks because power, cooling and commissioning readiness cap the current supply. The procurement tracker contains partial or late delivery examples and the test log includes both failed and passed simulated checks. See the exact cut-off table and caveats in [`docs/EXECUTIVE_STATUS_REPORT.md`](docs/EXECUTIVE_STATUS_REPORT.md).
+Excel calculates **54.1% average task completion**, **₹40.00 crore planned**, **₹20.88 crore actual spend**, **₹42.48 crore forecast final cost** and **−₹2.48 crore favourable-variance convention** (an unfavourable overspend). The simulated snapshot contains 8 currently delayed/incomplete tasks, 12 open High/Critical risks, 2 completed milestones, 42 installed racks, 23 commissioned racks and 17 operational racks. Rack-ready usable capacity is 23, constrained by commissioning/power/cooling readiness. These are reproducibly validated **fictional scenario outputs**; they are not facility operating results.
 
 ## Limitations and future improvements
 
-- **No PBIX:** Power BI Desktop is not installed here; no fake report file is supplied.
-- This is a small, deterministic, fictional snapshot, not a live project-management or telemetry system.
-- The 108% future-month forecast is a transparent classroom assumption, not a validated earned-value/cost-to-complete model.
-- CSV and Excel data can be edited manually; production use would need permissions, controlled baselines, audit trails and backups.
-- The Excel Gantt uses weekly periods; more detailed schedule tools may be needed for a large critical-path programme.
-- A single active relationship date per fact simplifies the model. Use role-playing date dimensions if simultaneous planned/actual date slicing is required.
-- Risk and issue examples, named suppliers, personal-style owner initials, and capacity numbers are invented. They do not describe actual people, vendors, locations or facilities.
+- A genuine PBIX, Power BI rendering, report-page screenshots and visual cross-filter test require Power BI Desktop and remain uncompleted.
+- The deterministic forecast uses a classroom 108% factor rather than cost-to-complete evidence, earned value or a probabilistic cost model.
+- Department/month financial allocation has no AZ-level split.
+- The Excel Gantt uses weekly periods; programme critical-path or daily control would require additional planning logic.
+- Active date roles are simplified to one per fact; simultaneous planned/actual date slicing requires role-playing date dimensions.
+- Dataset updates are local CSV/Excel edits, not live telemetry or a controlled project-information system.
 
-Practical next steps include scenario toggles, critical-path logic, earned-value measures, evidence approval workflows, supplier lead-time distributions, outage/failure simulation, forecast confidence intervals, and Power BI row-level access controls after the business requirements are defined.
-
+Future extensions may add probability-weighted scenarios, critical-path analysis, evidence-controlled acceptance gates, actual supplier lead-time distributions, audit trails and role-level access after requirements are defined.

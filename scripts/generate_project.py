@@ -6,6 +6,7 @@ import calendar
 import csv
 import html
 import math
+import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -382,6 +383,7 @@ def make_risks() -> list[dict]:
             "Risk ID": f"R-{index:03}",
             "Description": description,
             "Category": category,
+            "Risk Owner Department": category,
             "Probability (1-5)": probability,
             "Impact (1-5)": impact,
             "Risk Score": None,
@@ -813,7 +815,7 @@ def populate_datasets() -> None:
                 "Department Dimension": "Department",
                 "Project Parameters": "Parameter",
             }[key],
-            "Classification": "SIMULATED TRAINING DATA - NOT REAL FACILITY OR AMAZON DATA",
+            "Classification": "SIMULATED TRAINING DATA - NOT REAL FACILITY DATA",
             "Reporting Date": REPORT_DATE,
         }
         for key, filename in file_names.items()
@@ -951,16 +953,20 @@ def configure_workbook_formulas(wb: Workbook, sheet_ranges: dict[str, tuple[int,
 
     ws = wb["Risk Register"]
     first, last, headers = sheet_ranges["Risk Register"]
+    probability_col = get_column_letter(headers.index("Probability (1-5)") + 1)
+    impact_col = get_column_letter(headers.index("Impact (1-5)") + 1)
+    score_col = get_column_letter(headers.index("Risk Score") + 1)
+    severity_col = get_column_letter(headers.index("Severity") + 1)
     for row in range(first, last + 1):
-        set_formula(ws, row, "Risk Score", headers, f"=D{row}*E{row}", numeric_format="0")
-        set_formula(ws, row, "Severity", headers, f'=IF(F{row}>=16,"Critical",IF(F{row}>=10,"High",IF(F{row}>=5,"Medium","Low")))')
+        set_formula(ws, row, "Risk Score", headers, f"={probability_col}{row}*{impact_col}{row}", numeric_format="0")
+        set_formula(ws, row, "Severity", headers, f'=IF({score_col}{row}>=16,"Critical",IF({score_col}{row}>=10,"High",IF({score_col}{row}>=5,"Medium","Low")))')
     ws.conditional_formatting.add(
-        f"G{first}:G{last}",
-        FormulaRule(formula=[f'$G{first}="Critical"'], fill=PatternFill("solid", fgColor=RED_LIGHT), font=Font(color=RED, bold=True)),
+        f"{severity_col}{first}:{severity_col}{last}",
+        FormulaRule(formula=[f'${severity_col}{first}="Critical"'], fill=PatternFill("solid", fgColor=RED_LIGHT), font=Font(color=RED, bold=True)),
     )
     ws.conditional_formatting.add(
-        f"G{first}:G{last}",
-        FormulaRule(formula=[f'$G{first}="High"'], fill=PatternFill("solid", fgColor=AMBER_LIGHT)),
+        f"{severity_col}{first}:{severity_col}{last}",
+        FormulaRule(formula=[f'${severity_col}{first}="High"'], fill=PatternFill("solid", fgColor=AMBER_LIGHT)),
     )
 
     ws = wb["Procurement Tracker"]
@@ -1062,7 +1068,8 @@ def configure_data_validation(wb: Workbook, sheet_ranges: dict[str, tuple[int, i
     add_dropdown(ws, f"P{task_first}:P104", "=TaskStatuses", "Choose task status", "Task status")
     risk_first, risk_last, _ = sheet_ranges["Risk Register"]
     risk_ws = wb["Risk Register"]
-    add_dropdown(risk_ws, f"K{risk_first}:K{risk_last}", "=RiskStatuses", "Choose risk status", "Risk status")
+    add_dropdown(risk_ws, f"D{risk_first}:D{risk_last}", "=Departments", "Select the accountable risk owner department", "Risk owner department")
+    add_dropdown(risk_ws, f"L{risk_first}:L{risk_last}", "=RiskStatuses", "Choose risk status", "Risk status")
     procurement_first, procurement_last, _ = sheet_ranges["Procurement Tracker"]
     procurement_ws = wb["Procurement Tracker"]
     add_dropdown(procurement_ws, f"K{procurement_first}:K{procurement_last}", "=DeliveryStatuses", "Choose delivery status", "Delivery status")
@@ -1154,7 +1161,7 @@ def add_overview(wb: Workbook, sheet_ranges: dict[str, tuple[int, int, list[str]
     checks = [
         ("Total schedule tasks", f'=COUNTA(\'Master Project Schedule\'!A5:A{sheet_ranges["Master Project Schedule"][1]})', "0"),
         ("Tasks forecast late", f'=COUNTIF(\'Master Project Schedule\'!P5:P{sheet_ranges["Master Project Schedule"][1]},"Delayed")', "0"),
-        ("High / critical open risks", f'=COUNTIFS(\'Risk Register\'!G5:G{sheet_ranges["Risk Register"][1]},"Critical",\'Risk Register\'!K5:K{sheet_ranges["Risk Register"][1]},"<>Resolved")+COUNTIFS(\'Risk Register\'!G5:G{sheet_ranges["Risk Register"][1]},"High",\'Risk Register\'!K5:K{sheet_ranges["Risk Register"][1]},"<>Resolved")', "0"),
+        ("High / critical open risks", f'=COUNTIFS(\'Risk Register\'!H5:H{sheet_ranges["Risk Register"][1]},"Critical",\'Risk Register\'!L5:L{sheet_ranges["Risk Register"][1]},"<>Resolved")+COUNTIFS(\'Risk Register\'!H5:H{sheet_ranges["Risk Register"][1]},"High",\'Risk Register\'!L5:L{sheet_ranges["Risk Register"][1]},"<>Resolved")', "0"),
         ("Completed milestones", f'=COUNTIF(\'Milestone Tracker\'!H5:H{sheet_ranges["Milestone Tracker"][1]},"Completed")', "0"),
         ("Forecast final cost", f'=SUM(\'Budget Tracker\'!G5:G{sheet_ranges["Budget Tracker"][1]})/10000000', f'"{RUPEE}"0.00" Cr"'),
         ("Forecast AZ-02 handover", f'=MAX(\'Milestone Tracker\'!F5:F{sheet_ranges["Milestone Tracker"][1]})', "dd-mmm-yyyy"),
@@ -1332,7 +1339,7 @@ def add_dashboard(wb: Workbook, sheet_ranges: dict[str, tuple[int, int, list[str
         ("Completion", f'=IFERROR(SUMIFS(\'Master Project Schedule\'!M{schedule_first}:M{schedule_last},\'Master Project Schedule\'!B{schedule_first}:B{schedule_last},IF($B$4="All","*",$B$4),\'Master Project Schedule\'!E{schedule_first}:E{schedule_last},IF($E$4="All","*",$E$4))/COUNTIFS(\'Master Project Schedule\'!B{schedule_first}:B{schedule_last},IF($B$4="All","*",$B$4),\'Master Project Schedule\'!E{schedule_first}:E{schedule_last},IF($E$4="All","*",$E$4)),0)', "0%"),
         ("Tasks", f'=COUNTIFS(\'Master Project Schedule\'!B{schedule_first}:B{schedule_last},IF($B$4="All","*",$B$4),\'Master Project Schedule\'!E{schedule_first}:E{schedule_last},IF($E$4="All","*",$E$4))', "0"),
         ("Delayed tasks", f'=COUNTIFS(\'Master Project Schedule\'!B{schedule_first}:B{schedule_last},IF($B$4="All","*",$B$4),\'Master Project Schedule\'!E{schedule_first}:E{schedule_last},IF($E$4="All","*",$E$4),\'Master Project Schedule\'!P{schedule_first}:P{schedule_last},"Delayed")', "0"),
-        ("Open high / critical risks", f'=COUNTIFS(\'Risk Register\'!G5:G{sheet_ranges["Risk Register"][1]},"Critical",\'Risk Register\'!K5:K{sheet_ranges["Risk Register"][1]},"<>Resolved")+COUNTIFS(\'Risk Register\'!G5:G{sheet_ranges["Risk Register"][1]},"High",\'Risk Register\'!K5:K{sheet_ranges["Risk Register"][1]},"<>Resolved")', "0"),
+        ("Open high / critical risks", f'=COUNTIFS(\'Risk Register\'!H5:H{sheet_ranges["Risk Register"][1]},"Critical",\'Risk Register\'!L5:L{sheet_ranges["Risk Register"][1]},"<>Resolved")+COUNTIFS(\'Risk Register\'!H5:H{sheet_ranges["Risk Register"][1]},"High",\'Risk Register\'!L5:L{sheet_ranges["Risk Register"][1]},"<>Resolved")', "0"),
         ("Forecast final cost", f'=SUM(\'Budget Tracker\'!G5:G{sheet_ranges["Budget Tracker"][1]})/10000000', f'"{RUPEE}"0.00" Cr"'),
         ("Operational racks", f'=SUM(\'Capacity Planning\'!E5:E{sheet_ranges["Capacity Planning"][1]})', "0"),
     ]
@@ -1508,7 +1515,7 @@ def create_data_model_diagram() -> None:
     chunks = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="#F4F7FB"/>',
-        '<text x="24" y="25" fill="#17365D" font-family="Arial" font-size="16" font-weight="bold">Star-schema data model | *:1 single-direction relationships</text>',
+        '<text x="24" y="25" fill="#17365D" font-family="Arial" font-size="16" font-weight="bold">Star-schema data model | 1:* single-direction relationships</text>',
         '<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#718096"/></marker></defs>',
     ]
     for source, target in links:
@@ -1541,7 +1548,143 @@ def create_data_model_diagram() -> None:
     (DOCS / "data_model.svg").write_text("\n".join(chunks), encoding="utf-8")
 
 
+def create_power_query_assets() -> None:
+    query_dir = POWERBI / "PowerQuery"
+    query_dir.mkdir(parents=True, exist_ok=True)
+    (query_dir / "DataFolder.m").write_text(
+        '// Change this one value to the absolute path of your local data folder.\n'
+        '"C:\\Portfolio\\Data Center Infrastructure Deployment Capacity Planning Dashboard\\data"\n',
+        encoding="utf-8",
+    )
+    read_csv_function = r'''// Shared UTF-8 CSV loader; the DataFolder query is configured locally.
+(FileName as text, ColumnTypes as list) as table =>
+let
+    Source = Binary.Buffer(
+        File.Contents(DataFolder & "\" & FileName)
+    ),
+    Csv = Csv.Document(
+        Source,
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+    ),
+    Promoted = Table.PromoteHeaders(Csv, [PromoteAllScalars = true]),
+    CleanHeaders = Table.TransformColumnNames(
+        Promoted,
+        each Text.Trim(Text.Clean(Text.Replace(_, Character.FromNumber(65279), "")))
+    ),
+    Typed = Table.TransformColumnTypes(CleanHeaders, ColumnTypes, "en-US")
+in
+    Typed
+'''
+    (query_dir / "ReadCsvFile.m").write_text(read_csv_function, encoding="utf-8")
+
+    date_columns = {
+        "Actual Completion Date", "Actual Delivery Date", "Actual Resolution Date",
+        "Actual Start Date", "Actual Test Date", "Baseline Date", "Date",
+        "Expected Delivery Date", "Forecast Completion Date", "Forecast Date",
+        "Forecast Handover Date", "Incident Date", "Month", "Need-By Date",
+        "Planned End Date", "Planned Start Date", "Planned Test Date",
+        "Reporting Date", "Target Resolution Date", "Week Commencing",
+    }
+    integer_columns = {
+        "Available Cooling Capacity (kW)", "Available Power Capacity (kW)",
+        "Available Capacity (FTE)", "Commissioned Racks", "Delivered Quantity",
+        "Forecast Demand (Racks)", "Impact (1-5)", "Installed Racks",
+        "Month Number", "Operational Racks", "Ordered Quantity",
+        "Planned Rack Capacity", "Planned Racks", "Power Capacity (kW)",
+        "Power Requirements (kW)", "Probability (1-5)", "Remaining Usable Capacity (Racks)",
+        "Risk Score", "Schedule Variance (Days)", "Target IT Load (kW)",
+        "Usable Rack Capacity (Racks)", "Variance (Days)", "Year",
+    }
+
+    def power_query_type(column: str) -> str:
+        if column in date_columns:
+            return "type date"
+        if column in integer_columns:
+            return "Int64.Type"
+        if (
+            column.endswith("%")
+            or "Budget" in column
+            or "Expenditure" in column
+            or "Cost" in column
+            or "FTE" in column
+        ):
+            return "type number"
+        return "type text"
+
+    query_sources = [
+        ("Project Schedule", "project_schedule.csv"),
+        ("Budget Tracker", "budget_tracker.csv"),
+        ("Resource Tracker", "resource_tracker.csv"),
+        ("Risk Register", "risk_register.csv"),
+        ("Procurement Tracker", "procurement_tracker.csv"),
+        ("Capacity Planning", "capacity_planning.csv"),
+        ("Milestone Tracker", "milestone_tracker.csv"),
+        ("Issue and Escalation Log", "issue_log.csv"),
+        ("Testing and Commissioning", "testing_commissioning.csv"),
+        ("Correction of Errors", "correction_of_errors.csv"),
+        ("Date Dimension", "date_dimension.csv"),
+        ("Availability Zone Dimension", "availability_zone_dimension.csv"),
+        ("Department Dimension", "department_dimension.csv"),
+        ("Project Parameters", "project_parameters.csv"),
+    ]
+    for query_name, filename in query_sources:
+        columns = list(TABLES[query_name][0]) + ["Data Classification"]
+        types = ",\n        ".join(
+            f'{{"{column}", {power_query_type(column)}}}' for column in columns
+        )
+        query = (
+            f"let\n"
+            f'    Result = ReadCsvFile("{filename}", {{\n'
+            f"        {types}\n"
+            f"    }})\n"
+            f"in\n"
+            f"    Result\n"
+        )
+        file_stem = re.sub(r"[^A-Za-z0-9]+", "_", query_name).strip("_")
+        (query_dir / f"{file_stem}.m").write_text(query, encoding="utf-8")
+
+    guide = r'''# Power Query source scripts
+
+These are executable Power Query M scripts for all **14** model tables, with explicit, per-column date/numeric/text types. They read the repository's UTF-8, BOM-labelled CSVs and remove any residual UTF-8 BOM from a promoted header. `dataset_manifest.csv` is documentation and is deliberately not loaded as a fact table.
+
+## Import and configure
+
+1. In Power BI Desktop open **Home > Transform data > Transform data**.
+2. For each `.m` file below, choose **Home > New Source > Blank Query > Advanced Editor**; paste the file content and rename the query to the filename stem. Each `.m` file is a **separate named Power Query**, not an all-in-one M program.
+3. First create the `DataFolder` query using `DataFolder.m`; replace `C:\Portfolio\Data Center Infrastructure Deployment Capacity Planning Dashboard\data` with the full path to your local `data` directory. Keep this one path ending in `\data`.
+4. Create `ReadCsvFile` using `ReadCsvFile.m`; set **Enable load** off for this helper function.
+5. Create the remaining 14 named table queries using their matching `.m` files. Keep **Enable load** on for these model tables.
+6. Select **Close & Apply**. Column types are explicit in each query: IDs/descriptions/statuses are text; dates are Date; counts are whole numbers; spend, decimal completion/ratios and FTE are numbers. Format `%` columns as Percentage in Model view so `0.25` displays as 25%. Display monetary measures in INR.
+7. Create the relationships in `../DATA_MODEL_RELATIONSHIPS.md`; the scripts load no auto-generated relationships.
+
+## Query files
+
+| Power BI query name | M script |
+|---|---|
+| DataFolder | `DataFolder.m` (configure once) |
+| ReadCsvFile | `ReadCsvFile.m` (disable load) |
+| Project Schedule | `Project_Schedule.m` |
+| Budget Tracker | `Budget_Tracker.m` |
+| Resource Tracker | `Resource_Tracker.m` |
+| Risk Register | `Risk_Register.m` |
+| Procurement Tracker | `Procurement_Tracker.m` |
+| Capacity Planning | `Capacity_Planning.m` |
+| Milestone Tracker | `Milestone_Tracker.m` |
+| Issue and Escalation Log | `Issue_and_Escalation_Log.m` |
+| Testing and Commissioning | `Testing_and_Commissioning.m` |
+| Correction of Errors | `Correction_of_Errors.m` |
+| Date Dimension | `Date_Dimension.m` |
+| Availability Zone Dimension | `Availability_Zone_Dimension.m` |
+| Department Dimension | `Department_Dimension.m` |
+| Project Parameters | `Project_Parameters.m` |
+
+`DataFolder.m` contains a generic example path; replace it locally with the repository `data` path before refresh. Do not commit a personal machine path. Because budget rows are monthly and use the first day of each month, use `Date Dimension[Year-Month]` for financial time slicing. A daily date selection filters rows through their month-start key, not as if the source were a daily transaction table.
+'''
+    (query_dir / "README.md").write_text(guide, encoding="utf-8")
+
+
 def create_powerbi_assets() -> None:
+    create_power_query_assets()
     dax = r'''// All amounts are INR. Percentages in the CSV are decimals (0.0 to 1.0).
 // Capture the reporting date once; do not use TODAY() for historical status reports.
 
@@ -1579,15 +1722,14 @@ DIVIDE (
 Delayed Tasks :=
 CALCULATE (
     [Total Tasks],
-    FILTER (
-        'Project Schedule',
-        'Project Schedule'[Schedule Variance (Days)] > 0
-            && (
-                ISBLANK ( 'Project Schedule'[Actual Completion Date] )
-                    || 'Project Schedule'[Actual Completion Date]
-                        > 'Project Schedule'[Planned End Date]
-            )
-    )
+    'Project Schedule'[Task Status] = "Delayed"
+)
+
+Late Completed Tasks :=
+CALCULATE (
+    [Total Tasks],
+    'Project Schedule'[Task Status] = "Complete",
+    'Project Schedule'[Schedule Variance (Days)] > 0
 )
 
 On-Time Milestone Percentage :=
@@ -1620,19 +1762,50 @@ DIVIDE (
     0
 )
 
-Procurement Delivery Performance :=
-DIVIDE (
+Procurement POs Due by Reporting Date :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+RETURN
     CALCULATE (
         DISTINCTCOUNT ( 'Procurement Tracker'[Purchase Order ID] ),
+        KEEPFILTERS ( 'Procurement Tracker'[Expected Delivery Date] <= ReportingDate )
+    )
+
+Procurement Delivery Performance :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+VAR POsDeliveredOnTime =
+    CALCULATE (
+        DISTINCTCOUNT ( 'Procurement Tracker'[Purchase Order ID] ),
+        KEEPFILTERS ( 'Procurement Tracker'[Expected Delivery Date] <= ReportingDate ),
         FILTER (
             'Procurement Tracker',
             'Procurement Tracker'[Delivered Quantity] >= 'Procurement Tracker'[Ordered Quantity]
                 && 'Procurement Tracker'[Delivery Delay (Days)] = 0
         )
-    ),
-    DISTINCTCOUNT ( 'Procurement Tracker'[Purchase Order ID] ),
-    0
+    )
+RETURN
+    DIVIDE ( POsDeliveredOnTime, [Procurement POs Due by Reporting Date], 0 )
+
+Open Issues :=
+CALCULATE (
+    DISTINCTCOUNT ( 'Issue and Escalation Log'[Issue ID] ),
+    'Issue and Escalation Log'[Issue Status] <> "Resolved"
 )
+
+Overdue Open Issues :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+RETURN
+    CALCULATE (
+        [Open Issues],
+        KEEPFILTERS ( 'Issue and Escalation Log'[Target Resolution Date] < ReportingDate )
+    )
+
+Overdue Open Risk Actions :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+RETURN
+    CALCULATE (
+        [Open Risks],
+        KEEPFILTERS ( 'Risk Register'[Target Resolution Date] < ReportingDate )
+    )
 
 Resource Utilization :=
 DIVIDE (
@@ -1716,6 +1889,49 @@ CALCULATE (
     'Milestone Tracker'[Milestone Status] = "Completed"
 )
 
+Risk Heatmap Count :=
+DISTINCTCOUNT ( 'Risk Register'[Risk ID] )
+
+Planned Gantt Bar :=
+VAR WeekStart = SELECTEDVALUE ( 'Date Dimension'[Week Commencing] )
+VAR WeekEnd = WeekStart + 6
+VAR TaskStart =
+    CALCULATE (
+        MIN ( 'Project Schedule'[Planned Start Date] ),
+        REMOVEFILTERS ( 'Date Dimension' )
+    )
+VAR TaskEnd =
+    CALCULATE (
+        MAX ( 'Project Schedule'[Planned End Date] ),
+        REMOVEFILTERS ( 'Date Dimension' )
+    )
+RETURN
+    IF ( NOT ISBLANK ( WeekStart ) && TaskStart <= WeekEnd && TaskEnd >= WeekStart, 1 )
+
+Actual Gantt Bar :=
+VAR WeekStart = SELECTEDVALUE ( 'Date Dimension'[Week Commencing] )
+VAR WeekEnd = WeekStart + 6
+VAR ActualStart =
+    CALCULATE (
+        MIN ( 'Project Schedule'[Actual Start Date] ),
+        REMOVEFILTERS ( 'Date Dimension' )
+    )
+VAR ActualFinish =
+    CALCULATE (
+        MAX ( 'Project Schedule'[Actual Completion Date] ),
+        REMOVEFILTERS ( 'Date Dimension' )
+    )
+VAR ActualEnd =
+    IF ( ISBLANK ( ActualFinish ), DATE ( 2027, 3, 31 ), ActualFinish )
+RETURN
+    IF ( NOT ISBLANK ( ActualStart ) && ActualStart <= WeekEnd && ActualEnd >= WeekStart, 1 )
+
+Planned Gantt Color :=
+IF ( NOT ISBLANK ( [Planned Gantt Bar] ), "#D9E1F2" )
+
+Actual Gantt Color :=
+IF ( NOT ISBLANK ( [Actual Gantt Bar] ), "#70AD47" )
+
 Actual Expenditure (reporting date) :=
 VAR ReportingDate = DATE ( 2027, 3, 31 )
 RETURN
@@ -1724,7 +1940,7 @@ RETURN
         FILTER ( ALL ( 'Date Dimension' ), 'Date Dimension'[Date] <= ReportingDate )
     )
 
-Tasks at Reporting Date :=
+Tasks Planned to Start by Reporting Date :=
 VAR ReportingDate = DATE ( 2027, 3, 31 )
 RETURN
     CALCULATE (
@@ -1734,96 +1950,80 @@ RETURN
 '''
     (POWERBI / "measures.dax").write_text(dax, encoding="utf-8")
 
-    guide = r'''# Power BI build guide (Power BI Desktop)
+    guide = r'''# Power BI Desktop implementation guide
 
-**Power BI Desktop is not installed in the generation environment.** No `.pbix` file has been fabricated. This guide uses the real CSV files in `..\data\` and the complete measures in `measures.dax`.
+## Current status and prerequisites
 
-## 1. Import the CSV files
+Power BI Desktop is **not installed** in the environment used to generate and validate this repository. Consequently no `.pbix`, completed Power BI report screenshot, or Power BI rendering test is supplied. The repository includes fourteen executable, explicitly typed Power Query M table queries, their shared CSV loader, the complete DAX library, verified source data, exact relationships, seven page specifications and the reconciliation checklist. Create the PBIX and its genuine screenshots locally after installing Power BI Desktop.
 
-In Power BI Desktop, choose **Home > Get data > Text/CSV** and load the files in `..\data\`. Alternatively choose **Get data > Folder**, select the `data` folder, choose **Combine & Transform**, and create one named query per file. The recommended model table names and source filenames are:
+Use the runnable-per-query instructions in `PowerQuery/README.md`. Do not paste the complete data folder as one loosely typed, auto-detected table. Preserve CSV `Data Classification` columns; do not import `dataset_manifest.csv` as a fact table.
 
-| Model table | CSV |
+## 1. Load and type the data
+
+Create the `DataFolder`, `ReadCsvFile` and fourteen table queries from `PowerQuery/`. Set `DataFolder` to the full local repository `data` path; `ReadCsvFile` is a disabled-load helper; enable load for each model table. The scripts remove a possible UTF-8 BOM from the first heading and set dates, counts, decimal amounts, ratios, FTE, IDs and labels to explicit types. `Project Parameters[Value]` deliberately remains text because each row has different units. Select **Close & Apply**.
+
+## 2. Build the semantic model
+
+Create the single-direction, one-to-many relationships listed in [`DATA_MODEL_RELATIONSHIPS.md`](DATA_MODEL_RELATIONSHIPS.md) and shown in [`../docs/data_model.svg`](../docs/data_model.svg). `Date Dimension[Date]` is marked as the model's date table. Use **Manage relationships** and disable auto-detected fact-to-fact relationships.
+
+Use `Availability Zone Dimension[Availability Zone]` and `Department Dimension[Department]` for shared slicers. Department filters schedule, finance, team resources, issues, test and risk-owner data. Availability Zone filters zoned facility facts, but not budgets or resources where the CSV has no AZ allocation. `Project Schedule[Project Phase]` filters schedule visuals only. There is no shared status key across tasks, purchase orders, issues and tests: use an appropriately named page/fact status slicer rather than imply that unrelated statuses cross-filter each other. Keep all relationships one way from dimension to fact.
+
+For financial trend visuals, use `Date Dimension[Year-Month]` and sort it by `Date Dimension[Month Number]` (or add a numeric Year-Month sort key in the model). Budget is department-month grain: only the first date of each month exists as a budget key. A **year/month slicer** correctly selects month-start rows; a daily date slicer is not a day-level spend axis. Other fact tables use the one documented active date role. Use separate role-playing date dimensions if the report needs simultaneous actual/baseline/forecast date slicers.
+
+## 3. Add measures
+
+Open `measures.dax`. Create each named item using **Modeling > New measure**; copy its formula after `:=` and before the next measure name. Format percentage results as Percentage, `Reporting Date` as a date, variance as INR and date differences as whole calendar days. `DIVIDE` uses explicit safe defaults. The source schedule is already a snapshot at **31-Mar-2027**. Do not substitute `TODAY()`. The future-month 108%-of-plan cost estimate is a scenario assumption, not a formal estimate at completion.
+
+`Procurement Delivery Performance` counts fully delivered, on-time purchase orders whose expected dates are due by the fixed reporting date; not-yet-due orders do not artificially dilute performance. The Gantt bar measures compare each selected week with planned dates or actual dates (for work still in progress, actual duration ends at the reporting cut-off). Use the companion `Planned Gantt Color` and `Actual Gantt Color` field-value measures for cell background formatting.
+
+## 4. Configure the seven report pages
+
+Use **Format page > Canvas settings > 16:9** on all seven tabs. Use a white/light-grey background, navy `#17365D` headings, restrained green/amber/red health status and a small **SIMULATED SCENARIO | data through 31-Mar-2027** label in every page header. Prefer native Power BI cards, tables, clustered columns and matrices; the instructions do not require downloading an uncertified AppSource visual.
+
+| Page | Suggested layout and exact field wells |
 |---|---|
-| Project Schedule | `project_schedule.csv` |
-| Budget Tracker | `budget_tracker.csv` |
-| Resource Tracker | `resource_tracker.csv` |
-| Risk Register | `risk_register.csv` |
-| Procurement Tracker | `procurement_tracker.csv` |
-| Capacity Planning | `capacity_planning.csv` |
-| Milestone Tracker | `milestone_tracker.csv` |
-| Issue and Escalation Log | `issue_log.csv` |
-| Testing and Commissioning | `testing_commissioning.csv` |
-| Correction of Errors | `correction_of_errors.csv` |
-| Date Dimension | `date_dimension.csv` |
-| Availability Zone Dimension | `availability_zone_dimension.csv` |
-| Department Dimension | `department_dimension.csv` |
-| Project Parameters | `project_parameters.csv` |
+| **1. Executive Overview** | Top: Cards for `[Overall Project Completion]`, `[Total Planned Budget]`, `[Actual Expenditure (reporting date)]`, `[Budget Variance]`, `[Delayed Tasks]`, `[High-Severity Risks]`, `[Operational Rack Capacity]`, `[Forecast Handover Date]`. Middle: clustered column — `Availability Zone` / `Operational Rack Capacity` and `Usable Rack Capacity`. Bottom: a milestone table with `Availability Zone`, `Milestone`, `Baseline Date`, `Forecast Date`, `Actual Date`, `Milestone Status`; red-format positive variance. Page slicers: AZ and Department; use Year-Month only on visuals that support its date role. |
+| **2. Schedule Management** | Matrix rows: Schedule `Project Phase`, `Task Name`, `Task ID`; columns: `Date Dimension[Week Commencing]`; values: `[Planned Gantt Bar]`, `[Actual Gantt Bar]`. For each value use **Conditional formatting > Background color > Format by: Field value**, choosing its corresponding Gantt Color measure; set custom display format `;;;`, turn off subtotals, keep column headers chronological and sort week by date. Add a phase-progress bar using Task `Project Phase` and `[Overall Project Completion]`; a table with task, AZ, department, priority, forecast finish, variance and owner; and an upcoming milestone table. Slicers: AZ, department, phase, `Task Status`; week slicers act on the timeline. |
+| **3. Financial Management** | Monthly clustered columns: `Date Dimension[Year-Month]`, `[Total Planned Budget]`, `[Total Actual Expenditure]`. Department clustered bar: `Department Dimension[Department]`, `[Total Planned Budget]`, `[Total Actual Expenditure]`, `[Forecast Final Cost]`. Cards: `[Budget Utilization]`, `[Forecast Final Cost]`, `[Budget Variance]`, `[Actual Expenditure (reporting date)]`. Keep actual and forecast labels distinct; months after March have zero actuals. Slicers: Year-Month and Department; do not add an AZ slicer to this page. |
+| **4. Capacity Planning** | Clustered columns with `Availability Zone` and the installed, commissioned, operational and usable rack measures; a demand-vs-usable clustered column; power-utilization card and AZ table with planned capacity, operational/usable racks, kW capacity, `[Need-By Date]`, `[Forecast Handover Date]`, `[Need-By Variance (Days)]`. Slicer: AZ. Never use installed racks as operational supply. |
+| **5. Risk and Issue Management** | Heatmap **Matrix**: Risk `Probability (1-5)` rows (1–5), `Impact (1-5)` columns (1–5), `[Risk Heatmap Count]` values; add conditional background-color scale to count. A separate severity bar uses `Severity` and distinct risk count; an open risk detail table includes description, probability, impact, severity, owner department, mitigation, status and target date. Add cards `[Overdue Open Risk Actions]`, `[Open Issues]`, `[Overdue Open Issues]`; issue bar uses `Responsible Team`, issue ID count and priority. Use separate risk-owner-department and risk/issue-status slicers. No AZ is supplied on risk rows: an AZ slicer cross-filters the zone-specific issue visuals, while risk cards/heatmap remain program-wide. |
+| **6. Procurement and Resource Management** | PO clustered bar compares ordered vs delivered quantities by supplier/equipment; status column uses PO `Delivery Status`; table shows PO ID, supplier, equipment, quantities, expected/actual date and delay. Cards: `[Procurement POs Due by Reporting Date]`, `[Procurement Delivery Performance]`. Resource clustered bar uses Department, planned allocation, actual allocation and capacity; cards `[Resource Utilization]` and `[Resource Shortage (FTE)]`. AZ/department slicers only affect tables with those relationships; clearly label the uncategorized supplier counts. |
+| **7. Commissioning and Handover** | Cards: `[Testing Completion Percentage]`, `[Testing Pass Percentage]`, `[Commissioned Rack Capacity]`, `[Handover Readiness]`, `[Forecast Handover Date]`. A matrix has `Availability Zone`, `Test or Readiness Check`, `Test Status`, `Evidence Reference`; conditionally color passed/failed/in-progress. A milestone baseline/forecast/actual table uses `[On-Time Milestone Percentage]` and date variance. Slicers: AZ, responsible department, test status and planned-test month. Explain handover readiness as a weighted scenario indicator—not approval. |
 
-CSV dates use ISO `YYYY-MM-DD` text. In Power Query, promote headers and explicitly set dates to **Date** using the `English (United States)` locale. Set amounts to **Fixed decimal number** or **Decimal number**, IDs and labels to **Text**, counts to **Whole number**, and percentage values to **Decimal number**. The `Completion Percentage` and `%` source fields are stored as decimals: `0.25` means `25%`. In Model view, set their display format to Percentage. The `Project Parameters[Value]` field intentionally remains Text because the rows contain different units; parse it only in a separate typed parameter query if needed.
+Keep phase, date and status slicers on pages where their model relationship applies; do not enable bidirectional cross-filtering to make unrelated facts react. In **Format > Edit interactions**, verify every slicer and chart cross-filters its related page visuals; use the filter icon where exclusion is not intended. On risk and issue pages, keep record-level details in a table for selection-driven investigation.
 
-## 2. Apply folder-based Power Query
+## 5. Check the imported measures against Excel
 
-For a repeatable refresh, use this template in **Transform data > New Source > Blank Query > Advanced Editor**. Replace the folder path with the full local path to the delivered `data` folder. Duplicate the query per file and change the filename and query name. Keep the output named table queries listed above.
+At the unfiltered, fixed 31-March-2027 snapshot the supplied workbook/CSV data must reconcile to:
 
-```powerquery
-(FileName as text) as table =>
-let
-    Source = Csv.Document(
-        File.Contents(DataFolder & "\" & FileName),
-        [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]
-    ),
-    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
-    CleanHeadings = Table.TransformColumnNames(
-        Headers,
-        each Text.Trim(Text.Clean(_))
-    )
-in
-    CleanHeadings
-```
+| Reconciliation check | Expected value |
+|---|---:|
+| Task IDs / distinct tasks | 63 |
+| Average task completion | 54.095238% (about 54.1%) |
+| Planned budget | INR 400,000,000 (₹40.00 crore) |
+| Actual expenditure through reporting date | INR 208,800,000 (₹20.88 crore) |
+| Forecast final cost | INR 424,800,000 (₹42.48 crore; simulated 108% forecast convention) |
+| Budget variance (planned − forecast) | INR −24,800,000 (−₹2.48 crore) |
+| Currently delayed/incomplete task labels | 8 |
+| Open High/Critical risks | 12 |
+| Milestones completed | 2 of 14 |
+| Operational / usable racks | 17 / 23 |
+| Installed / commissioned racks | 42 / 23 |
+| Failed/passed executed checks | 2 failed; 3 passed |
 
-Create a query named `DataFolder` with the path text, for example `C:\Portfolio\Data Center Infrastructure Deployment Capacity Planning Dashboard\data`. For each table, invoke `ReadCsv("project_schedule.csv")`. Power Query steps apply consistently at every refresh, so new CSV rows require no manual copy-and-paste. Set each query's types in **Applied Steps** after the import. Do not load an untyped helper function into the model.
+The completed milestone dates are both later than their baseline dates; on-time milestone percentage is **0%**. A page-specific date, zone or department filter changes the appropriate fact only. Risk and procurement supplier relationships do not supply a real supplier dimension. Compare the reporting-date measure with the Excel Overview; do not sum row percentages or join facts to reproduce totals.
 
-If refreshing from the Excel workbook instead of the CSV folder, use **Get Data > Excel workbook**, select the named Excel tables, and use the same clean headings and data types. CSVs are easier for an interview demonstration because the source tables are explicit.
+## 6. Save and produce authentic report screenshots
 
-## 3. Add the reporting date and date table
+After creating the model and all seven pages, save the real Power BI report as `Data_Center_Infrastructure_Management.pbix` in the repository root. Refresh it from the delivered CSVs, save, close and reopen it, verify every page and slicer after reopen, and rerun the reconciliation table above.
 
-The supplied `Date Dimension.csv` has one unique row per calendar day and a complete 2027 calendar. In Model view, select it and choose **Table tools > Mark as date table > Date**. Use the fixed report cut-off **31 March 2027** in the provided historical KPIs; do not replace it with `TODAY()`. A displayed visual may still use calendar slicers for user exploration.
-
-## 4. Create the relationships
-
-Create only the one-to-many, single-direction relationships in `DATA_MODEL_RELATIONSHIPS.md`. Dimension keys must be on the `1` side; fact-table foreign keys on the `*` side. Set cross-filter direction to **Single** from each dimension to each fact. Do not make fact-to-fact relationships and do not enable bidirectional filtering to solve a duplicated-count problem. The project-parameter table is intentionally disconnected.
-
-The single active date role per fact is an intentional simplicity trade-off. Other dates on a fact row (actual, forecast or resolution) are not separately connected. If a report needs to slice two date roles at the same time, duplicate the date query in Power Query as a role-playing dimension such as `Actual Date Dimension`, relate the duplicate to that one date column, and label the slicer clearly.
-
-## 5. Install measures and check units
-
-Open `measures.dax`, create each measure through **Modeling > New measure**, and paste its expression (omit a following measure's heading). Percentages are decimal ratios formatted as Percentage; date differences are calendar days; budget values are INR. Budget variance is **planned minus forecast**: negative means projected overspend. Procurement delivery performance counts a purchase order only when its full ordered quantity arrived on time. Resource utilization is total allocated FTE divided by total available FTE. Capacity utilization is operational racks divided by usable rack-ready racks, not installed racks divided by target racks.
-
-For an auditable reporting cut-off, the schedule source is already a point-in-time snapshot with completion and forecast fields as of 31 March 2027. The budget tracker contains planned allocations for January–June but actual spend only through March; a historical-spend measure must filter the Budget tracker's active Month relationship through `31 March 2027`.
-
-## 6. Build the seven report pages
-
-Apply a white or light-grey canvas, navy titles (`#17365D`), green healthy indicators, amber warnings and red critical status. Keep the project label **SYNTHETIC SIMULATION** visible in each page header. Start with a consistent 16:9 canvas, one title row, three to five KPI cards and uncluttered visuals. Add slicers for Availability Zone, Department, Project Phase, calendar date and status where applicable. Use the zone and department dimensions for slicers, never copied fact-table labels.
-
-1. **Executive Overview:** KPI cards for completion, planned/actual spend, variance, completed milestones, late tasks, open high/critical risks, operational racks and handover date. Add zone and reporting-date slicers; list late milestones and decisions.
-2. **Schedule Management:** Install a vetted Gantt custom visual from AppSource or use a built-in matrix with weeks as columns and phase/task as rows. Add planned/actual completion by department, a late-task table and upcoming milestones. The Excel Gantt in the workbook provides a ready reference if the Gantt custom visual is unavailable.
-3. **Financial Management:** Clustered columns for planned versus actual spend by month, a department cost bar chart, budget-utilization card and forecast-final-cost card. Explain that actuals are deliberately blank/zero after the March reporting date.
-4. **Capacity Planning:** Clustered columns for planned, installed, commissioned and operational rack counts by zone; cards for usable racks and capacity utilization; a demand/usable-capacity comparison; power utilization and need-by versus forecast-handover dates. Do not present installed racks as operational capacity.
-5. **Risk and Issue Management:** Probability-versus-impact matrix using Probability and Impact as coordinates and Risk Score as color/size, severity distribution, open-risk table with overdue actions, and issue counts by team/priority.
-6. **Procurement and Resources:** Purchase-order delivery status, delivered quantity versus order quantity, supplier-level on-time performance, late-order table, team utilization and shortages.
-7. **Commissioning and Handover:** Test completion and tested pass-rate cards, passed/failed matrix by zone and check type, commissioning readiness, operational capacity, handover-readiness indicator and milestone baseline/forecast dates.
-
-To configure a table visual, add fields from the relevant fact table and dimension. Use measures rather than summing row percentages. Disable subtotals on ID-heavy tables. Enable drill-through from a risk or issue to a detail page with its description, owner, due date and mitigation/action.
-
-## 7. Validate and publish locally
-
-Compare the total planned budget to ₹40 crore, task count to 63, task IDs to 63 distinct values, risk count to 22 and milestone count to 14. Verify installed racks are not fewer than commissioned racks, commissioned racks are not fewer than operational racks, and usable capacity is constrained by commissioned racks, available power and cooling. Reconcile workbook dashboard totals with Power BI. Save as `Data_Center_Infrastructure_Management.pbix` **only after creating and saving a real report in Power BI Desktop**. Power BI Desktop must be installed on your own Windows device to create that native file.
+Create `screenshots/powerbi/` and export/capture one genuine Power BI Desktop image for each of the seven saved pages, plus the Excel `Executive Dashboard` screenshot. Verify every image displays its page title, simulated-data label and actual report canvas before committing. The existing `screenshots/01-project-overview.png`, `02-executive-dashboard.png` and `03-gantt-chart.png` are genuine **Excel** images only; they must not be relabelled as Power BI screenshots.
 '''
     (POWERBI / "POWER_BI_BUILD_GUIDE.md").write_text(guide, encoding="utf-8")
 
     relationships = r'''# Power BI data-model relationships
 
-Use the supplied SVG image [`..\docs\data_model.svg`](..\docs\data_model.svg) as the model diagram. The model follows a star-schema pattern: descriptive dimensions filter transaction/snapshot tables; no fact table filters another fact table.
+Use the supplied SVG image [`../docs/data_model.svg`](../docs/data_model.svg) as the model diagram. The model follows a star-schema pattern: descriptive dimensions filter transaction/snapshot tables; no fact table filters another fact table.
 
 | One side (dimension) | One key | Many side (fact) | Foreign key / active date role |
 |---|---|---|---|
@@ -1832,6 +2032,7 @@ Use the supplied SVG image [`..\docs\data_model.svg`](..\docs\data_model.svg) as
 | Date Dimension | Date | Risk Register | Target Resolution Date (active) |
 | Date Dimension | Date | Procurement Tracker | Expected Delivery Date (active) |
 | Date Dimension | Date | Milestone Tracker | Baseline Date (active) |
+| Date Dimension | Date | Capacity Planning | Need-By Date (active) |
 | Date Dimension | Date | Issue and Escalation Log | Target Resolution Date (active) |
 | Date Dimension | Date | Testing and Commissioning | Planned Test Date (active) |
 | Date Dimension | Date | Correction of Errors | Incident Date (active) |
@@ -1844,15 +2045,15 @@ Use the supplied SVG image [`..\docs\data_model.svg`](..\docs\data_model.svg) as
 | Department Dimension | Department | Project Schedule | Responsible Department |
 | Department Dimension | Department | Budget Tracker | Department |
 | Department Dimension | Department | Resource Tracker | Department |
-| Department Dimension | Department | Risk Register | Category |
+| Department Dimension | Department | Risk Register | Risk Owner Department |
 | Department Dimension | Department | Issue and Escalation Log | Responsible Team |
 | Department Dimension | Department | Testing and Commissioning | Responsible Department |
 
-`Risk Register[Category]` is deliberately set to one of the standard team names in this simulated model. This is a model convenience for team filtering, not a claim that every risk's delivery department is its technical category. If you need an industry-standard distinction, add a separate `Risk Owner Department` column and retain `Category` for technical risk domains.
+`Risk Register[Risk Owner Department]` is the team accountable for the response. `Category` remains the risk's scenario classification and is not used as an owner-department filter.
 
 **Filter direction:** one-way from each dimension (1) to each fact (*). Do not relate Schedule to Budget, Resource to Schedule, or any other pair of facts. Budget has no AZ-level allocation in the synthetic source, so an AZ filter should not be expected to change finance totals. `Project Parameters` is a tiny disconnected assumptions table.
 
-Each fact has one active date role to avoid ambiguous paths. The other date fields on that fact remain regular attributes. To slice by planned and actual dates simultaneously, duplicate Date Dimension with distinct names (role-playing dimensions), each related to one date column. Do not activate multiple date relationships between one Date Dimension and the same fact at once. Dates for an inactive role can be evaluated using `USERELATIONSHIP` in a dedicated measure.
+Each fact has one active date role to avoid ambiguous paths. The other date fields on that fact remain regular attributes. Budget rows have month-start grain; use `Date Dimension[Year-Month]` for financial trends rather than interpreting a daily date slicer as daily spend. To slice by planned and actual dates simultaneously, duplicate Date Dimension with distinct names (role-playing dimensions), each related to one date column. Do not activate multiple date relationships between one Date Dimension and the same fact at once. Dates for an inactive role can be evaluated using `USERELATIONSHIP` in a dedicated measure.
 
 **Avoiding double counting:** Budget tracker has one row per department per month, not one row per purchase order or task. Capacity is a two-row snapshot, one row per AZ; do not join it to task-level detail. Milestones are copied per AZ intentionally, with distinct milestone IDs. Resource allocation has one department snapshot per row. Use distinct-count measures for IDs, and sum money/count fields only from their own fact table.
 '''
@@ -1916,7 +2117,7 @@ def verify_workbook() -> None:
     assert formula_book["Master Project Schedule"].max_row == 67
     assert formula_book["Risk Register"].max_row == len(TABLES["Risk Register"]) + 4
     assert formula_book["Master Project Schedule"]["O5"].value.startswith("=")
-    assert formula_book["Risk Register"]["F5"].value.startswith("=")
+    assert formula_book["Risk Register"]["G5"].value.startswith("=")
     assert formula_book["Capacity Planning"]["P5"].value.startswith("=")
     assert formula_book["Gantt Chart"]["N5"].value.startswith("=")
     assert any(isinstance(chart, BarChart) for chart in formula_book["Executive Dashboard"]._charts)

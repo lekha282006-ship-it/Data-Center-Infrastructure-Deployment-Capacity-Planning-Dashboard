@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="700" viewBox="0 0 1040 700">
 <rect width="100%" height="100%" fill="#F4F7FB"/>
-<text x="24" y="25" fill="#17365D" font-family="Arial" font-size="16" font-weight="bold">Star-schema data model | *:1 single-direction relationships</text>
+<text x="24" y="25" fill="#17365D" font-family="Arial" font-size="16" font-weight="bold">Star-schema data model | 1:* single-direction relationships</text>
 <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#718096"/></marker></defs>
 <line x1="670.0" y1="131" x2="155.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
 <line x1="670.0" y1="131" x2="400.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>

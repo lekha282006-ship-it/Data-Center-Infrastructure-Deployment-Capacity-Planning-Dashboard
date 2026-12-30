@@ -1,6 +1,6 @@
-# Project demonstration script
+# Project demonstration walkthrough
 
-**Suggested length:** 5–7 minutes. Keep the workbook open and Power BI Desktop open only if you have built the report yourself. All displayed data is a fictional training scenario.
+**Suggested length:** 5–7 minutes. Keep the workbook open; open Power BI Desktop only if you have actually built the report. All displayed data is a fictional engineering scenario.
 
 ## 1. Set the context (30 seconds)
 
@@ -56,7 +56,7 @@ If a real report has been created on your computer, show its seven pages. Otherw
 
 > “At the simulated cut-off the workbook calculates 54.1% average task completion, ₹20.88 crore of actual expenditure, and a ₹42.48 crore final-cost estimate versus the ₹40 crore plan. There are 17 operational racks at that point, even though the long-term plan is 200. Those are scenario outputs, not real delivery results. The next work would be validating the forecast rules with stakeholders, improving critical-path logic, and building/testing the actual Power BI report.”
 
-## Likely follow-up
+## Technical review checklist
 
 - **Why separate operational and installed capacity?** Only commissioned racks with adequate available power and cooling are treated as usable; rack installation alone is not readiness.
 - **How do you avoid double-counting spend?** Sum only the monthly budget fact for expenditure. Don’t join task or purchase-order rows into that fact.

@@ -12,7 +12,7 @@ $definitions = @(
     @{ Sheet = "Master Project Schedule"; Table = "tblProjectSchedule"; Range = "A4:P67" },
     @{ Sheet = "Budget Tracker"; Table = "tblBudget"; Range = "A4:I76" },
     @{ Sheet = "Resource Tracker"; Table = "tblResources"; Range = "A4:H16" },
-    @{ Sheet = "Risk Register"; Table = "tblRisks"; Range = "A4:K26" },
+    @{ Sheet = "Risk Register"; Table = "tblRisks"; Range = "A4:L26" },
     @{ Sheet = "Procurement Tracker"; Table = "tblProcurement"; Range = "A4:K25" },
     @{ Sheet = "Capacity Planning"; Table = "tblCapacity"; Range = "A4:Q6" },
     @{ Sheet = "Milestone Tracker"; Table = "tblMilestones"; Range = "A4:I18" },
