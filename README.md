@@ -238,6 +238,3 @@ At the fixed reporting date, Excel calculates **54.1% average task completion**,
 
 Practical next steps include scenario toggles, critical-path logic, earned-value measures, evidence approval workflows, supplier lead-time distributions, outage/failure simulation, forecast confidence intervals, and Power BI row-level access controls after the business requirements are defined.
 
-## Interview/demo materials
-
-Use [`docs/DEMONSTRATION_SCRIPT.md`](docs/DEMONSTRATION_SCRIPT.md) for the walkthrough, [`docs/INTERVIEW_QUESTIONS_AND_ANSWERS.md`](docs/INTERVIEW_QUESTIONS_AND_ANSWERS.md) to prepare explanations, and [`RESUME_BULLETS.md`](RESUME_BULLETS.md) for truthful ATS-friendly statements. Present this only as a personally built simulation; do not claim a customer deployment, operational result, cost saving, or Amazon project.
