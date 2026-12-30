@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="700" viewBox="0 0 1040 700">
+<rect width="100%" height="100%" fill="#F4F7FB"/>
+<text x="24" y="25" fill="#17365D" font-family="Arial" font-size="16" font-weight="bold">Star-schema data model | *:1 single-direction relationships</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#718096"/></marker></defs>
+<line x1="670.0" y1="131" x2="155.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="670.0" y1="131" x2="400.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="670.0" y1="131" x2="645.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="670.0" y1="131" x2="890.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="670.0" y1="131" x2="400.0" y2="380" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="670.0" y1="131" x2="155.0" y2="380" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="670.0" y1="131" x2="890.0" y2="380" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="670.0" y1="131" x2="275.0" y2="555" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="670.0" y1="131" x2="680.0" y2="555" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="160.0" y1="131" x2="155.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="160.0" y1="131" x2="890.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="160.0" y1="131" x2="155.0" y2="380" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="160.0" y1="131" x2="400.0" y2="380" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="160.0" y1="131" x2="890.0" y2="380" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="160.0" y1="131" x2="275.0" y2="555" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="430.0" y1="131" x2="155.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="430.0" y1="131" x2="400.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="430.0" y1="131" x2="645.0" y2="205" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="430.0" y1="131" x2="645.0" y2="380" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="430.0" y1="131" x2="890.0" y2="380" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="430.0" y1="131" x2="275.0" y2="555" stroke="#9AA8B8" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="560" y="35" width="220" height="96" rx="8" fill="#17365D" stroke="#1F4E78" stroke-width="2"/>
+<text x="570" y="63" fill="#FFFFFF" font-family="Arial" font-size="12" font-weight="bold">Date Dimension</text>
+<text x="570" y="86" fill="#FFFFFF" font-family="Arial" font-size="10">Dimension: date (2027)</text>
+<rect x="50" y="35" width="220" height="96" rx="8" fill="#17365D" stroke="#1F4E78" stroke-width="2"/>
+<text x="60" y="63" fill="#FFFFFF" font-family="Arial" font-size="12" font-weight="bold">Availability Zone Dimension</text>
+<text x="60" y="86" fill="#FFFFFF" font-family="Arial" font-size="10">Dimension: AZ-01 / AZ-02</text>
+<rect x="320" y="35" width="220" height="96" rx="8" fill="#17365D" stroke="#1F4E78" stroke-width="2"/>
+<text x="330" y="63" fill="#FFFFFF" font-family="Arial" font-size="12" font-weight="bold">Department Dimension</text>
+<text x="330" y="86" fill="#FFFFFF" font-family="Arial" font-size="10">Dimension: 12 teams</text>
+<rect x="810" y="35" width="220" height="96" rx="8" fill="#FFF2CC" stroke="#1F4E78" stroke-width="2"/>
+<text x="820" y="63" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Project Parameters</text>
+<text x="820" y="86" fill="#17365D" font-family="Arial" font-size="10">Disconnected: reporting-date assumptions</text>
+<rect x="45" y="205" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="55" y="233" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Project Schedule</text>
+<text x="55" y="256" fill="#17365D" font-family="Arial" font-size="10">Fact: 63 tasks | active date: planned start</text>
+<rect x="290" y="205" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="300" y="233" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Budget Tracker</text>
+<text x="300" y="256" fill="#17365D" font-family="Arial" font-size="10">Fact: 72 department-months | planned budget</text>
+<rect x="535" y="205" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="545" y="233" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Risk Register</text>
+<text x="545" y="256" fill="#17365D" font-family="Arial" font-size="10">Fact: 22 scored risks | target resolution</text>
+<rect x="780" y="205" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="790" y="233" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Procurement Tracker</text>
+<text x="790" y="256" fill="#17365D" font-family="Arial" font-size="10">Fact: 21 purchase orders | expected delivery</text>
+<rect x="45" y="380" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="55" y="408" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Capacity Planning</text>
+<text x="55" y="431" fill="#17365D" font-family="Arial" font-size="10">Fact: 2 AZ snapshot rows | one row per zone</text>
+<rect x="290" y="380" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="300" y="408" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Milestone Tracker</text>
+<text x="300" y="431" fill="#17365D" font-family="Arial" font-size="10">Fact: 14 zone milestones | baseline date</text>
+<rect x="535" y="380" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="545" y="408" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Resource Tracker</text>
+<text x="545" y="431" fill="#17365D" font-family="Arial" font-size="10">Fact: 12 department capacity snapshots</text>
+<rect x="780" y="380" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="790" y="408" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Issue and Escalation Log</text>
+<text x="790" y="431" fill="#17365D" font-family="Arial" font-size="10">Fact: 14 issues | resolution target</text>
+<rect x="165" y="555" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="175" y="583" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Testing and Commissioning</text>
+<text x="175" y="606" fill="#17365D" font-family="Arial" font-size="10">Fact: 16 acceptance checks | planned test date</text>
+<rect x="570" y="555" width="220" height="96" rx="8" fill="#FFFFFF" stroke="#1F4E78" stroke-width="2"/>
+<text x="580" y="583" fill="#17365D" font-family="Arial" font-size="12" font-weight="bold">Correction of Errors</text>
+<text x="580" y="606" fill="#17365D" font-family="Arial" font-size="10">Fact: 6 training incidents | incident date</text>
+<text x="28" y="679" fill="#404B5A" font-family="Arial" font-size="11">Power BI: keep filters flowing dimension-to-fact; do not relate fact tables to one another. Project Parameters intentionally has no relationship.</text>
+</svg>

@@ -1,0 +1,3 @@
+﻿Availability Zone,Planned Rack Capacity,Installed Racks,Commissioned Racks,Operational Racks,Power Capacity (kW),Power Requirements (kW),Forecast Demand (Racks),Capacity Utilization %,Remaining Usable Capacity (Racks),Need-By Date,Forecast Handover Date,Available Power Capacity (kW),Available Cooling Capacity (kW),Assumed IT Load per Rack (kW),Usable Rack Capacity (Racks),Power Utilization %,Data Classification
+AZ-01,100,24,14,10,600,600,100,0.7142857142857143,4,2027-05-15,2027-06-25,102,90,6,14,0.5882352941176471,SIMULATED - EDUCATIONAL PORTFOLIO ONLY; NO REAL FACILITY DATA
+AZ-02,100,18,9,7,600,600,100,0.7777777777777778,2,2027-05-22,2027-06-30,84,72,6,9,0.5,SIMULATED - EDUCATIONAL PORTFOLIO ONLY; NO REAL FACILITY DATA

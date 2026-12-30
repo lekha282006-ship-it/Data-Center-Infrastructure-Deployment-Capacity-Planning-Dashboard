@@ -1,0 +1,189 @@
+// All amounts are INR. Percentages in the CSV are decimals (0.0 to 1.0).
+// Capture the reporting date once; do not use TODAY() for historical status reports.
+
+Total Planned Budget :=
+SUM ( 'Budget Tracker'[Planned Budget] )
+
+Total Actual Expenditure :=
+SUM ( 'Budget Tracker'[Actual Expenditure] )
+
+Forecast Final Cost :=
+SUM ( 'Budget Tracker'[Forecast Final Cost] )
+
+Budget Variance :=
+[Total Planned Budget] - [Forecast Final Cost]
+
+Budget Utilization :=
+DIVIDE ( [Total Actual Expenditure], [Total Planned Budget], 0 )
+
+Total Tasks :=
+DISTINCTCOUNT ( 'Project Schedule'[Task ID] )
+
+Completed Tasks :=
+CALCULATE ( [Total Tasks], 'Project Schedule'[Task Status] = "Complete" )
+
+Overall Project Completion :=
+DIVIDE (
+    SUMX (
+        VALUES ( 'Project Schedule'[Task ID] ),
+        CALCULATE ( MAX ( 'Project Schedule'[Completion Percentage] ) )
+    ),
+    [Total Tasks],
+    0
+)
+
+Delayed Tasks :=
+CALCULATE (
+    [Total Tasks],
+    FILTER (
+        'Project Schedule',
+        'Project Schedule'[Schedule Variance (Days)] > 0
+            && (
+                ISBLANK ( 'Project Schedule'[Actual Completion Date] )
+                    || 'Project Schedule'[Actual Completion Date]
+                        > 'Project Schedule'[Planned End Date]
+            )
+    )
+)
+
+On-Time Milestone Percentage :=
+VAR CompletedMilestones =
+    FILTER ( 'Milestone Tracker', NOT ISBLANK ( 'Milestone Tracker'[Actual Date] ) )
+VAR OnTimeCount =
+    COUNTROWS (
+        FILTER ( CompletedMilestones, 'Milestone Tracker'[Actual Date] <= 'Milestone Tracker'[Baseline Date] )
+    )
+RETURN
+    DIVIDE ( OnTimeCount, COUNTROWS ( CompletedMilestones ), 0 )
+
+Open Risks :=
+CALCULATE (
+    DISTINCTCOUNT ( 'Risk Register'[Risk ID] ),
+    'Risk Register'[Current Status] <> "Resolved"
+)
+
+High-Severity Risks :=
+CALCULATE (
+    DISTINCTCOUNT ( 'Risk Register'[Risk ID] ),
+    'Risk Register'[Severity] IN { "High", "Critical" },
+    'Risk Register'[Current Status] <> "Resolved"
+)
+
+Risk Closure Percentage :=
+DIVIDE (
+    CALCULATE ( DISTINCTCOUNT ( 'Risk Register'[Risk ID] ), 'Risk Register'[Current Status] = "Resolved" ),
+    DISTINCTCOUNT ( 'Risk Register'[Risk ID] ),
+    0
+)
+
+Procurement Delivery Performance :=
+DIVIDE (
+    CALCULATE (
+        DISTINCTCOUNT ( 'Procurement Tracker'[Purchase Order ID] ),
+        FILTER (
+            'Procurement Tracker',
+            'Procurement Tracker'[Delivered Quantity] >= 'Procurement Tracker'[Ordered Quantity]
+                && 'Procurement Tracker'[Delivery Delay (Days)] = 0
+        )
+    ),
+    DISTINCTCOUNT ( 'Procurement Tracker'[Purchase Order ID] ),
+    0
+)
+
+Resource Utilization :=
+DIVIDE (
+    SUM ( 'Resource Tracker'[Actual Allocation (FTE)] ),
+    SUM ( 'Resource Tracker'[Available Capacity (FTE)] ),
+    0
+)
+
+Installed Rack Capacity :=
+SUM ( 'Capacity Planning'[Installed Racks] )
+
+Commissioned Rack Capacity :=
+SUM ( 'Capacity Planning'[Commissioned Racks] )
+
+Operational Rack Capacity :=
+SUM ( 'Capacity Planning'[Operational Racks] )
+
+Usable Rack Capacity :=
+SUM ( 'Capacity Planning'[Usable Rack Capacity (Racks)] )
+
+Capacity Utilization :=
+DIVIDE ( [Operational Rack Capacity], [Usable Rack Capacity], 0 )
+
+Capacity Shortfall :=
+MAX (
+    0,
+    SUM ( 'Capacity Planning'[Forecast Demand (Racks)] ) - [Usable Rack Capacity]
+)
+
+Testing Completion Percentage :=
+DIVIDE (
+    SUM ( 'Testing and Commissioning'[Completion %] ),
+    DISTINCTCOUNT ( 'Testing and Commissioning'[Test ID] ),
+    0
+)
+
+Testing Pass Percentage :=
+DIVIDE (
+    CALCULATE (
+        DISTINCTCOUNT ( 'Testing and Commissioning'[Test ID] ),
+        'Testing and Commissioning'[Test Status] = "Passed"
+    ),
+    CALCULATE (
+        DISTINCTCOUNT ( 'Testing and Commissioning'[Test ID] ),
+        'Testing and Commissioning'[Test Status] IN { "Passed", "Failed" }
+    ),
+    0
+)
+
+Handover Readiness :=
+VAR CompletedTests = [Testing Completion Percentage]
+VAR CommissionedOfPlan =
+    DIVIDE ( [Commissioned Rack Capacity], SUM ( 'Capacity Planning'[Planned Rack Capacity] ), 0 )
+VAR CompletedMilestones =
+    DIVIDE (
+        CALCULATE (
+            DISTINCTCOUNT ( 'Milestone Tracker'[Milestone ID] ),
+            'Milestone Tracker'[Milestone Status] = "Completed"
+        ),
+        DISTINCTCOUNT ( 'Milestone Tracker'[Milestone ID] ),
+        0
+    )
+RETURN
+    0.5 * CompletedTests + 0.3 * CommissionedOfPlan + 0.2 * CompletedMilestones
+
+Forecast Handover Date :=
+MAX ( 'Capacity Planning'[Forecast Handover Date] )
+
+Need-By Date :=
+MIN ( 'Capacity Planning'[Need-By Date] )
+
+Need-By Variance (Days) :=
+VAR NeedBy = [Need-By Date]
+VAR HandoverForecast = [Forecast Handover Date]
+RETURN
+    IF ( ISBLANK ( NeedBy ) || ISBLANK ( HandoverForecast ), BLANK (), HandoverForecast - NeedBy )
+
+Completed Milestones :=
+CALCULATE (
+    DISTINCTCOUNT ( 'Milestone Tracker'[Milestone ID] ),
+    'Milestone Tracker'[Milestone Status] = "Completed"
+)
+
+Actual Expenditure (reporting date) :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+RETURN
+    CALCULATE (
+        [Total Actual Expenditure],
+        FILTER ( ALL ( 'Date Dimension' ), 'Date Dimension'[Date] <= ReportingDate )
+    )
+
+Tasks at Reporting Date :=
+VAR ReportingDate = DATE ( 2027, 3, 31 )
+RETURN
+    CALCULATE (
+        [Total Tasks],
+        FILTER ( ALL ( 'Date Dimension' ), 'Date Dimension'[Date] <= ReportingDate )
+    )
